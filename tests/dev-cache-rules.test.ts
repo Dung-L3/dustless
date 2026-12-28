@@ -185,7 +185,8 @@ describe("bundled developer cache rules", () => {
   }
 
   for (const spec of CASES.filter((item) => item.busy)) {
-    test(`${spec.id} is skipped while its tool is running`, async () => {
+    // the fake `ps` is a shell script on PATH, which Windows cannot run; core.test.ts skips the same way
+    test.skipIf(process.platform === "win32")(`${spec.id} is skipped while its tool is running`, async () => {
       const victim = join(sandbox, `victim-${spec.id}`);
       await mkdir(victim, { recursive: true });
       await writeFile(join(victim, "blob.bin"), "payload");
