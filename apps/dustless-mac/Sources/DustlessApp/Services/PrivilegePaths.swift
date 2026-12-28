@@ -14,4 +14,5 @@ enum PrivilegePaths {
 
     static var net: String { directory + "/dustless-net" }
     static var awdl: String { directory + "/dustless-awdl" }
+    static var power: String { directory + "/dustless-power" }
 }

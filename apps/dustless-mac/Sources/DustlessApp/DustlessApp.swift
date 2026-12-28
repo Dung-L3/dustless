@@ -8,6 +8,7 @@ struct DustlessApp: App {
     @StateObject private var login = LoginItem()
     @StateObject private var settings = AppSettings()
     @StateObject private var awdl = AwdlControl.shared
+    @StateObject private var power = PowerControl.shared
     @StateObject private var net = NetControl()
     @StateObject private var router = AppRouter()
 
@@ -21,6 +22,8 @@ struct DustlessApp: App {
                 .background(WindowCapture())
                 .registerWindowOpener()
                 .task {
+                    AirDropPowerPolicy.shared.start(settings: settings, awdl: awdl)
+                    await power.start()
                     login.refresh()
                     await store.rescan()
                 }
@@ -48,12 +51,12 @@ struct DustlessApp: App {
         }
 
         Settings {
-            SettingsView(settings: settings, login: login, awdl: awdl)
+            SettingsView(settings: settings, login: login, awdl: awdl, power: power)
                 .environmentObject(settings)
         }
 
         MenuBarExtra {
-            MenuBarContent(store: store, router: router, net: net, awdl: awdl, onOpenWindow: openMainWindow)
+            MenuBarContent(store: store, router: router, net: net, awdl: awdl, power: power, onOpenWindow: openMainWindow)
                 .environmentObject(settings)
                 .registerWindowOpener()
         } label: {
@@ -204,6 +207,7 @@ final class AutoCloseGate {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Task { await PowerControl.shared.start() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             let visible = NSApp.windows.contains { $0.title == "Dustless" && $0.isVisible }
             if MainWindowTracker.shared.window == nil && !visible {
@@ -215,6 +219,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { openMainWindow() }
         return true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        PowerControl.shared.restoreOnTerminate()
     }
 }
 

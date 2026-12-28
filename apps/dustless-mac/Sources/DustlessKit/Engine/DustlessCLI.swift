@@ -253,6 +253,18 @@ public struct DustlessCLI: Sendable {
         try await decode(AwdlPrivilege.self, from: run(["awdl", "--print-privilege", "--json"]))
     }
 
+    public func power() async throws -> PowerReport {
+        try await decode(PowerReport.self, from: run(["power", "--json"]))
+    }
+
+    public func setLowPowerMode(on: Bool) async throws -> PowerReport {
+        try await decode(PowerReport.self, from: run(["power", "--low-power-mode", on ? "on" : "off", "--json"]))
+    }
+
+    public func powerPrivilege() async throws -> PowerPrivilege {
+        try await decode(PowerPrivilege.self, from: run(["power", "--print-privilege", "--json"]))
+    }
+
     public func net() async throws -> NetReport {
         try await decode(NetReport.self, from: run(["net", "--advanced", "--json"]))
     }
