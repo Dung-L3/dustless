@@ -4,8 +4,6 @@ use common::*;
 use std::fs;
 use std::time::{Duration, UNIX_EPOCH};
 
-// KiB, not MiB: largefiles measures allocated blocks, so the fixture is written for real; multiples of
-// 4 KiB keep the allocated size equal to the length. The 200 MiB default is checked on its own.
 const KIB: u64 = 1024;
 const FILM: u64 = 300 * KIB;
 const BACKUP: u64 = 260 * KIB;

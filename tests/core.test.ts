@@ -165,7 +165,6 @@ describe("scan", () => {
     await mkdir(join(outside, "cache"), { recursive: true });
     await mkdir(exact, { recursive: true });
     await writeFile(join(fixture, "cache", "big.bin"), Buffer.alloc(8192, 7));
-    // multiples of 4 KiB: findings count allocated blocks (DECISIONS 214); tiny stays below one block
     await writeFile(join(fixture, "cache", "small.bin"), Buffer.alloc(4096, 1));
     await writeFile(join(fixture, "cache", "fresh", "new.bin"), Buffer.alloc(4096, 2));
     await writeFile(join(fixture, "red", "Keychains", "secret.bin"), Buffer.alloc(5000, 3));

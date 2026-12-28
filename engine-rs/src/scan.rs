@@ -11,8 +11,6 @@ use std::fs;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-// files of the build systems whose output folder is `build`; a `build` folder without one next to it is
-// source (GN, Bazel, a tool's own code), not output, and is never offered (DECISIONS 216)
 const BUILD_MARKERS: [&str; 9] = [
     "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json",
     "CMakeLists.txt", "pyproject.toml", "setup.py",
@@ -87,7 +85,6 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
     let mut ordered = results.into_inner().unwrap_or_else(|p| p.into_inner());
     ordered.sort_by_key(|(index, _)| *index);
     let mut found: Vec<Finding> = ordered.into_iter().map(|(_, finding)| finding).collect();
-    // equal sizes are common once bytes are whole blocks; order them by path so the report is deterministic
     found.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     let totals = tally(&found);
     let mut unscannable: Vec<UnscannableRule> = Vec::new();
@@ -95,7 +92,6 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
         if data.has_scannable {
             continue;
         }
-        // a real failure outranks "absent": a rule with one missing and one failing pattern reports the failure
         let primary = data.reasons.keys().find(|reason| reason.as_str() != "absent").or_else(|| data.reasons.keys().next()).cloned().unwrap_or_else(|| "error".to_string());
         let mut patterns: BTreeSet<String> = BTreeSet::new();
         for set in data.reasons.values() {
@@ -167,7 +163,6 @@ fn candidates(ctx: &Ctx, rules: &[Rule], roots: Option<&[String]>, unscannable: 
             if let Some((code, pattern)) = &result.error {
                 note(&mut data, reason_from_code(code), pattern);
             } else if result.paths.is_empty() {
-                // the pattern resolved but matched nothing (an empty cache folder): nothing to scan, not an error
                 note(&mut data, "absent", pattern);
             } else {
                 for path in &result.paths {

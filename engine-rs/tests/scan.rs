@@ -18,7 +18,6 @@ fn unscannable<'a>(report: &'a ScanReport, rule: &str) -> Option<&'a Unscannable
 }
 
 #[test]
-// Fixture sizes are multiples of 4 KiB because findings count allocated blocks (DECISIONS 214).
 fn reports_byte_totals_newest_mtime_and_a_fresh_downgrade() {
     let sb = sandbox();
     sb.write_home(".npm/_npx/a/p.js", 12_288);
@@ -312,7 +311,6 @@ fn a_star_never_matches_a_hidden_folder_and_a_build_folder_needs_a_build_file_be
     sb.write_home("p/src/BUILD.gn", 0);
     sb.rules("- id: t.build\n  tier: yellow\n  desc: b\n  paths: { all: [\"~/p/*/build\", \"~/p/*/*/build\"] }\n");
     let report = run(&sb);
-    // the bundled project.build rule claims these folders before t.build does, so match on the path
     let root = sb.home_path("p/");
     let mut paths: Vec<String> = report.findings.iter().filter(|f| f.path.starts_with(&root)).map(|f| f.path.clone()).collect();
     paths.sort();

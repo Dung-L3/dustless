@@ -6,8 +6,6 @@ import { assertTempRoot, cleanupAll, exec, sandbox, type Sandbox } from "./e2e/h
 import type { Reason } from "../src/types.ts";
 import { DEFAULT_MIN_SIZE } from "../src/core/largefiles/index.ts";
 
-// Sizes are KiB, not MiB: largefiles measures allocated blocks, so the fixture is written for real, and
-// multiples of 4 KiB keep the allocated size equal to the length. The 200 MiB default is checked on its own.
 const KiB = 1024;
 const FILM = 300 * KiB;
 const BACKUP = 260 * KiB;
