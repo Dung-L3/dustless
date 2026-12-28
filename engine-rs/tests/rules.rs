@@ -261,3 +261,20 @@ fn the_cli_validate_refuses_a_broad_hand_written_rule() {
     assert_eq!(out.status.code(), Some(1));
     assert!(json(&out)["error"].as_str().unwrap().contains("evil: paths.all"));
 }
+
+#[test]
+fn app_logs_keeps_crash_reports_without_lookahead() {
+    let sb = sandbox();
+    let rules = load_rules(&sb.ctx, None).unwrap();
+    let logs = rules.iter().find(|r| r.id == "macos.app_logs").unwrap();
+    let pattern = logs.match_name.as_deref();
+    let names = [
+        "DiagnosticReports", "CrashReporter", "Homebrew", "D", "Diag", "DiagnosticReport", "DiagnosticReportsX",
+        "DiagnosticReports.old", "CrashReporter2", "Crash", "crashreporter", "diagnosticreports", "Xcode",
+    ];
+    for name in names {
+        let kept = name == "DiagnosticReports" || name == "CrashReporter";
+        let path = format!("/h/Library/Logs/{name}");
+        assert_eq!(dustless::pattern::matches_basename(&path, pattern), !kept, "{name}");
+    }
+}
