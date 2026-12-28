@@ -1,4 +1,8 @@
 use crate::apply::{Options, apply};
+use crate::cli_ram::run_ram;
+use crate::cli_system::{rule_add, run_awdl, run_net, run_power};
+use crate::doctor::run_doctor;
+use crate::mcp::server::serve_mcp;
 use crate::render::{Printer, bytes_of, print_apply, print_scan, write_out};
 use crate::rules::{load_rules, scope_defect, user_rules_path};
 use crate::scan::{ScanOptions, scan};
@@ -9,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, IsTerminal, Write};
 
 const GLOBAL_FLAGS: [&str; 5] = ["json", "quiet", "yes", "help", "version"];
-const DEFERRED: [&str; 8] = ["doctor", "net", "awdl", "power", "mcp", "ram", "apps", "largefiles"];
+const DEFERRED: [&str; 2] = ["apps", "largefiles"];
 
 fn command_flags(command: &str) -> &'static [&'static str] {
     match command {
@@ -36,7 +40,16 @@ fn help() -> String {
   dustless scan                 quét chéo, in ra những gì có thể dọn
   dustless apply                xóa GREEN, hỏi từng mục YELLOW
   dustless apply --only-file <selection.json>  chỉ xóa đúng các path trong mảng JSON này
-  dustless rule list|show|validate
+  dustless rule list|show|add|validate
+  dustless mcp                 chạy MCP server trên stdio (cho AI agent)
+  dustless doctor               chẩn đoán môi trường
+  dustless net                  flush DNS cache; --reset-dns v.v. là nâng cao, từng lệnh một
+  dustless net --print-privilege   in quy tắc sudo giới hạn cho thao tác nâng cao (không cần root)
+  dustless awdl [--json]        trạng thái AWDL (AirDrop); --off | --on để tắt/bật
+  dustless power [--json]       trạng thái pin và Low Power Mode
+  dustless power --low-power-mode on|off  đổi Low Power Mode trên pin (cần quyền giới hạn)
+  dustless power --print-privilege  in quy tắc sudo giới hạn cho Low Power Mode
+  dustless ram [--list]         quản lý bộ nhớ (chỉ xem, không tự động hành động)
   dustless version | help
 
 Cờ chung: --json (máy đọc) --quiet (ít chữ, không giấu lỗi) --yes (không hỏi)",
@@ -128,6 +141,12 @@ fn dispatch(args: &Args, printer: &Printer) -> Result<i32, String> {
         "scan" => run_scan(&ctx, args, printer),
         "apply" => run_apply(&ctx, args, printer),
         "rule" => run_rule(&ctx, args, printer, positional.get(1).copied().unwrap_or(""), &positional[positional.len().min(2)..]),
+        "doctor" => run_doctor(&ctx, args.flag("json"), printer, &version()),
+        "net" => run_net(args, printer),
+        "awdl" => run_awdl(args, printer),
+        "power" => run_power(args, printer),
+        "ram" => run_ram(args, printer),
+        "mcp" => Ok(serve_mcp(&ctx)),
         "version" => {
             print_version(args);
             Ok(0)
@@ -141,7 +160,7 @@ fn dispatch(args: &Args, printer: &Printer) -> Result<i32, String> {
     }
 }
 
-fn emit<T: serde::Serialize>(value: &T) {
+pub fn emit<T: serde::Serialize>(value: &T) {
     write_out(&format!("{}\n", serde_json::to_string(value).unwrap_or_else(|_| "null".to_string())));
 }
 
@@ -341,7 +360,7 @@ fn run_rule(ctx: &Ctx, args: &Args, printer: &Printer, sub: &str, rest: &[&str])
             }
             Ok(0)
         }
-        "add" => Err("rule add chưa có trong engine Rust (giai đoạn 1)".to_string()),
+        "add" => rule_add(ctx, printer, rest),
         other => Err(format!("rule: lệnh con không hợp lệ \"{other}\"")),
     }
 }

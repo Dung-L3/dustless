@@ -32,6 +32,21 @@ fn statfs_bytes(_path: &str) -> Option<u64> {
     None
 }
 
+#[cfg(unix)]
+pub fn total_bytes(path: &str) -> Option<u64> {
+    let c_path = std::ffi::CString::new(path).ok()?;
+    let mut stat: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(c_path.as_ptr(), &mut stat) } != 0 {
+        return None;
+    }
+    Some(stat.f_bsize as u64 * stat.f_blocks as u64)
+}
+
+#[cfg(not(unix))]
+pub fn total_bytes(_path: &str) -> Option<u64> {
+    None
+}
+
 pub fn free_space(path: &str) -> u64 {
     statfs_bytes(path).unwrap_or_else(|| df_bytes(path))
 }

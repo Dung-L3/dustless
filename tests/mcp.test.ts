@@ -292,6 +292,18 @@ describe("safety guards", () => {
     expect(core.deleted).toEqual([]);
   });
 
+  test("a blocked finding is refused with its causes, never [object Object]", async () => {
+    const blocked = finding({ blocked: true, note: [{ code: "verify_failed" as const, params: { cause: "git_dirty" } }] });
+    const core = fakeCore({ scan: async () => reportOf([blocked]) });
+    const reply = await applyCall(createTools(core), 17, { rule_ids: ["npm.cacache"], confirm: true });
+    expect(reply.result?.isError).toBe(true);
+    expect(textOf(reply)).toContain("git_dirty");
+    expect(textOf(reply)).not.toContain("[object Object]");
+    expect(core.deleted).toEqual([]);
+    const scanned = await rpc(createTools(core), { jsonrpc: "2.0", id: 18, method: "tools/call", params: { name: "scan", arguments: {} } });
+    expect(textOf(scanned)).not.toContain("[object Object]");
+  });
+
   test("the red guard blocks protected paths", () => {
     expect(isRed("/Users/me/Library/Mail/V10")).toBe(true);
     expect(isRed("/Users/me/project/.git/objects")).toBe(true);

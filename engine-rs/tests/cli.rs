@@ -117,8 +117,9 @@ fn the_cli_rejects_unknown_flags_and_commands_with_the_json_error_shape() {
     let command = sb.cli(&["frobnicate", "--json"]);
     assert_eq!(command.status.code(), Some(1));
     assert!(json(&command)["error"].as_str().unwrap().contains("lệnh không hợp lệ"));
-    let deferred = sb.cli(&["ram", "--json"]);
+    let deferred = sb.cli(&["apps", "--json"]);
     assert_eq!(deferred.status.code(), Some(1));
+    assert!(json(&deferred)["error"].as_str().unwrap().contains("chưa có trong engine Rust"));
 }
 
 #[test]
