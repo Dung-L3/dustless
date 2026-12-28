@@ -281,7 +281,6 @@
   tier: yellow
   desc: Log ứng dụng trong Library/Logs, không gồm báo cáo crash
   paths: { mac: "~/Library/Logs/*" }
-  # every name except exactly DiagnosticReports and CrashReporter; spelled without lookahead because the Rust engine's regex-lite has none
   match: '^(?:$|[^DC]|D(?:$|[^i]|i(?:$|[^a]|a(?:$|[^g]|g(?:$|[^n]|n(?:$|[^o]|o(?:$|[^s]|s(?:$|[^t]|t(?:$|[^i]|i(?:$|[^c]|c(?:$|[^R]|R(?:$|[^e]|e(?:$|[^p]|p(?:$|[^o]|o(?:$|[^r]|r(?:$|[^t]|t(?:$|[^s]|s.))))))))))))))))|C(?:$|[^r]|r(?:$|[^a]|a(?:$|[^s]|s(?:$|[^h]|h(?:$|[^R]|R(?:$|[^e]|e(?:$|[^p]|p(?:$|[^o]|o(?:$|[^r]|r(?:$|[^t]|t(?:$|[^e]|e(?:$|[^r]|r.)))))))))))))'
   minAgeDays: 30
   recoveryLabel: rebuild
