@@ -285,3 +285,36 @@ fn a_failing_pattern_outranks_an_empty_one() {
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
     assert_eq!(unscannable(&report, "t.rank").unwrap().reason, "no_access");
 }
+
+#[test]
+fn symlinks_to_files_and_dangling_symlinks_do_not_fail_a_glob() {
+    let sb = sandbox();
+    sb.write_home("glob/proj/out/o.bin", 4_096);
+    sb.write_home("glob/note.md", 1);
+    symlink(sb.home_path("glob/note.md"), sb.home_path("glob/file-link")).unwrap();
+    symlink(sb.home_path("glob/nowhere"), sb.home_path("glob/dangling")).unwrap();
+    sb.rules("- id: t.links\n  tier: green\n  desc: l\n  paths: { all: \"~/glob/*/out\" }\n");
+    let report = run(&sb);
+    let paths: Vec<&str> = only(&report, "t.links").iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, [sb.home_path("glob/proj/out")]);
+    assert!(unscannable(&report, "t.links").is_none());
+}
+
+#[test]
+fn a_star_never_matches_a_hidden_folder_and_a_build_folder_needs_a_build_file_beside_it() {
+    let sb = sandbox();
+    for dir in ["app/build", ".tool/app/build", "src/build", "gradle/build"] {
+        sb.write_home(&format!("p/{dir}/out.bin"), 4_096);
+    }
+    sb.write_home("p/app/package.json", 2);
+    sb.write_home("p/.tool/app/package.json", 2);
+    sb.write_home("p/gradle/build.gradle.kts", 0);
+    sb.write_home("p/src/BUILD.gn", 0);
+    sb.rules("- id: t.build\n  tier: yellow\n  desc: b\n  paths: { all: [\"~/p/*/build\", \"~/p/*/*/build\"] }\n");
+    let report = run(&sb);
+    // the bundled project.build rule claims these folders before t.build does, so match on the path
+    let root = sb.home_path("p/");
+    let mut paths: Vec<String> = report.findings.iter().filter(|f| f.path.starts_with(&root)).map(|f| f.path.clone()).collect();
+    paths.sort();
+    assert_eq!(paths, [sb.home_path("p/app/build"), sb.home_path("p/gradle/build")]);
+}

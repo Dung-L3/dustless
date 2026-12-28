@@ -11,6 +11,22 @@ use std::fs;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+// files of the build systems whose output folder is `build`; a `build` folder without one next to it is
+// source (GN, Bazel, a tool's own code), not output, and is never offered (DECISIONS 216)
+const BUILD_MARKERS: [&str; 9] = [
+    "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json",
+    "CMakeLists.txt", "pyproject.toml", "setup.py",
+];
+
+pub fn is_build_output(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    if p.file_name().map(|name| name != "build").unwrap_or(true) {
+        return true;
+    }
+    let Some(parent) = p.parent() else { return false };
+    BUILD_MARKERS.iter().any(|marker| parent.join(marker).exists())
+}
+
 const WALKS: usize = 4;
 const DAY: f64 = 86_400_000.0;
 
@@ -177,7 +193,7 @@ fn candidates(ctx: &Ctx, rules: &[Rule], roots: Option<&[String]>, unscannable: 
             if seen.contains(path) || is_red_real(path) || protected.contains(path) {
                 continue;
             }
-            if !matches_basename(path, rule.match_name.as_deref()) {
+            if !matches_basename(path, rule.match_name.as_deref()) || !is_build_output(path) {
                 continue;
             }
             if let Some(list) = &prefixes {

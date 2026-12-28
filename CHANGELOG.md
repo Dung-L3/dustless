@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Project cleanup no longer reaches tools or source trees.** A symlink to a file in your home folder made the project rules fail silently; they now scan. Wildcards no longer enter hidden folders, so `node_modules` inside IDE extensions and installed command-line tools are never offered, and a `build` folder is only offered next to a Gradle, Flutter, npm, CMake or Python build file, so source folders named `build` are left alone.
+
 **"Could not be scanned" now means a real problem.** A cache folder that exists but is empty was reported as a scan error; it is now "not on this machine". Rules whose tool is simply not installed no longer count toward the "N rules could not be scanned" banner (they are still listed in Cleanup), and a real failure is no longer hidden behind a missing path in the same rule.
 
 **Sizes are now the space a file takes on disk.** Cleanup findings, the freed total, application sizes and Large files report allocated blocks instead of file length, so a sparse VM image or a compressed cache shows what deleting it actually frees, and a folder of many small files is no longer under-reported. Findings of equal size are listed by path, so the order is the same on every scan.

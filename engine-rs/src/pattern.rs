@@ -187,6 +187,10 @@ pub fn glob_match(segment: &str, name: &str) -> bool {
     if pieces.len() == 1 {
         return segment == name;
     }
+    // shell semantics: `*` never matches a hidden name unless the segment itself starts with a dot (DECISIONS 216)
+    if name.starts_with('.') && !segment.starts_with('.') {
+        return false;
+    }
     let first = pieces[0];
     let last = pieces[pieces.len() - 1];
     if name.len() < first.len() + last.len() || !name.starts_with(first) || !name.ends_with(last) {
@@ -245,7 +249,7 @@ pub fn resolve_pattern(ctx: &Ctx, pattern: &str, max_entries: i64) -> Resolved {
             Err(err) => failure(&errno_code(&err), pattern),
         };
     }
-    let mut current = vec![base];
+    let mut current = vec![base.clone()];
     let mut budget = max_entries;
     for step in &steps {
         let mut next: Vec<String> = Vec::new();
@@ -260,6 +264,9 @@ pub fn resolve_pattern(ctx: &Ctx, pattern: &str, max_entries: i64) -> Resolved {
                 Step::Glob(segment) => {
                     let entries = match fs::read_dir(dir) {
                         Ok(entries) => entries.filter_map(Result::ok).collect::<Vec<_>>(),
+                        // a symlink to a file, a dangling symlink or a loop is not a folder to glob in; skip it
+                        // instead of failing the whole pattern (DECISIONS 216)
+                        Err(err) if *dir != base && matches!(errno_code(&err).as_str(), "ENOTDIR" | "ENOENT" | "ELOOP") => continue,
                         Err(err) => return failure(&errno_code(&err), pattern),
                     };
                     budget -= entries.len() as i64;

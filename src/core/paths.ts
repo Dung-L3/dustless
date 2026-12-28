@@ -42,7 +42,8 @@ function escapeRegExp(text: string): string {
 
 function globMatcher(segment: string): RegExp {
   const source = segment.split("*").map(escapeRegExp).join("[^/]*");
-  return new RegExp(`^${source}$`);
+  // shell semantics: `*` never matches a hidden name unless the segment itself starts with a dot (DECISIONS 216)
+  return new RegExp(`^${segment.startsWith(".") ? "" : "(?!\\.)"}${source}$`);
 }
 
 function patternSlots(pattern: string): { slots: Slot[]; anchored: boolean } | { error: string } {
@@ -220,6 +221,9 @@ export async function resolvePattern(pattern: string, limits: GlobLimits = GLOB_
         entries = await readdir(dir, { withFileTypes: true });
       } catch (err) {
         const code = (err as NodeJS.ErrnoException).code ?? "error";
+        // a symlink to a file, a dangling symlink or a loop is not a folder to glob in; skip it
+        // instead of failing the whole pattern (DECISIONS 216)
+        if (dir !== plan.base && (code === "ENOTDIR" || code === "ENOENT" || code === "ELOOP")) continue;
         return { paths: [], error: { code, pattern } };
       }
       budget -= entries.length;

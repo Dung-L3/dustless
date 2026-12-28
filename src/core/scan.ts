@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import type { Finding, Reason, Rule, ScanReport, Tier, TierStat, UnscannableReason, UnscannableRule } from "../types.ts";
 import { SCHEMA_VERSION } from "../types.ts";
 import { isProtectedPath, isRedReal, matchesBasename, pathsForRule, patternsVerdict, platform, resolvePattern } from "./paths.ts";
@@ -12,6 +13,15 @@ const DAY = 86_400_000;
 
 type Candidate = { rule: Rule; path: string };
 type Tree = { bytes: number; mtime: number; atime: number };
+
+// files of the build systems whose output folder is `build`; a `build` folder without one next to it is
+// source (GN, Bazel, a tool's own code), not output, and is never offered (DECISIONS 216)
+const BUILD_MARKERS = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json", "CMakeLists.txt", "pyproject.toml", "setup.py"];
+
+export function isBuildOutput(path: string): boolean {
+  if (basename(path) !== "build") return true;
+  return BUILD_MARKERS.some((marker) => existsSync(join(dirname(path), marker)));
+}
 
 function reasonFromCode(code: string): UnscannableReason {
   if (code === "ENOENT") return "absent";
@@ -124,7 +134,7 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
     for (const path of hits) {
       if (seen.has(path) || isRedReal(path)) continue;
       if (protectedPaths.has(path)) continue;
-      if (!matchesBasename(path, rule.match)) continue;
+      if (!matchesBasename(path, rule.match) || !isBuildOutput(path)) continue;
       if (prefixes && !withinRoots(path, prefixes)) continue;
       seen.add(path);
       out.push({ rule, path });

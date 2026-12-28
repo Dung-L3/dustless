@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile, chmod } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { UnscannableReason } from "../src/types.ts";
@@ -48,6 +48,36 @@ describe("unscannable tracking", () => {
     expect(u?.reason).toBe("absent");
     expect(u?.pathPatterns).toContain(missing);
     expect(report.unscannableSummary.absent).toBeGreaterThanOrEqual(1);
+  });
+
+  test.skipIf(process.platform === "win32")("symlinks to files and dangling symlinks do not fail a glob", async () => {
+    const root = join(sandbox, "glob-links");
+    await mkdir(join(root, "proj", "build"), { recursive: true });
+    await writeFile(join(root, "proj", "build", "out.o"), Buffer.alloc(4096, 1));
+    await writeFile(join(root, "proj", "package.json"), "{}");
+    await writeFile(join(root, "note.md"), "x");
+    await symlink(join(root, "note.md"), join(root, "file-link"));
+    await symlink(join(root, "nowhere"), join(root, "dangling"));
+    const pattern = join(root, "*", "build");
+    await writeRules(`- id: test.links\n  tier: green\n  desc: links\n  paths: { all: ${JSON.stringify(pattern)} }\n`);
+    const report = await scan({ roots: [sandbox] });
+    expect(report.findings.filter((f) => f.ruleId === "test.links").map((f) => f.path)).toEqual([join(root, "proj", "build")]);
+    expect(report.unscannable.some((r) => r.ruleId === "test.links")).toBe(false);
+  });
+
+  test("a star never matches a hidden folder, and a build folder needs a build file beside it", async () => {
+    const root = join(sandbox, "projects");
+    for (const dir of ["app/build", ".tool/app/build", "src/build", "gradle/build"]) await mkdir(join(root, dir), { recursive: true });
+    for (const dir of ["app/build", ".tool/app/build", "src/build", "gradle/build"]) await writeFile(join(root, dir, "out.bin"), Buffer.alloc(4096, 1));
+    await writeFile(join(root, "app", "package.json"), "{}");
+    await writeFile(join(root, ".tool", "app", "package.json"), "{}");
+    await writeFile(join(root, "gradle", "build.gradle.kts"), "");
+    await writeFile(join(root, "src", "BUILD.gn"), "");
+    const patterns = [join(root, "*", "build"), join(root, "*", "*", "build")];
+    await writeRules(`- id: test.build\n  tier: yellow\n  desc: build\n  paths: { all: ${JSON.stringify(patterns)} }\n`);
+    const report = await scan({ roots: [sandbox] });
+    const found = report.findings.filter((f) => f.ruleId === "test.build").map((f) => f.path).sort();
+    expect(found).toEqual([join(root, "app", "build"), join(root, "gradle", "build")]);
   });
 
   test.skipIf(process.platform === "win32")("a failing pattern outranks an empty one", async () => {
