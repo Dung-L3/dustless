@@ -89,9 +89,7 @@ async function seedStorage(app: UiApp) {
 async function seedLargeFile(app: UiApp) {
   const path = join(app.home, "Downloads", "e2e-large.bin");
   await mkdir(join(app.home, "Downloads"), { recursive: true });
-  await writeFile(path, "");
-  const truncate = Bun.spawnSync(["truncate", "-s", String(210 * 1024 * 1024), path], { stderr: "pipe" });
-  if (truncate.exitCode !== 0) throw new Error(`truncate failed: ${truncate.stderr.toString()}`);
+  await writeFile(path, Buffer.alloc(210 * 1024 * 1024));
 }
 
 async function startRunningAppFixture(destination: string, bundleId: string, name: string) {
