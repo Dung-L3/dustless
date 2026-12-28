@@ -270,7 +270,7 @@ On top of that: RED paths refuse the whole call, BLOCKED findings refuse the who
 
 ## Rules
 
-The bundled database is `src/core/default-rules.yaml`. It ships 26 rules covering Gradle, npm, pnpm, bun, uv, pub-cache, Homebrew, Yarn, pip, Go, Cargo, Brave, Chrome, Firefox, Edge, Puppeteer, Android, Colima, Docker and project `node_modules`/`build` output.
+The bundled database is `src/core/default-rules.yaml`. It ships 35 rules covering Gradle, npm, pnpm, bun, uv, pub-cache, Homebrew, Yarn, pip, Go, Cargo, Brave, Chrome, Firefox, Edge, Puppeteer, Android, Colima, Docker, project `node_modules`/`build` output, and on macOS Xcode (DerivedData, Archives, DeviceSupport), CoreSimulator caches, CocoaPods, Maven, JetBrains, VS Code caches and `~/Library/Logs`.
 
 Put a file at `~/.config/dustless/rules.yaml` (or `$XDG_CONFIG_HOME/dustless/rules.yaml`) and it is merged over the bundle: a rule with a matching `id` **replaces** the bundled one, and any id that is new is **added** (`src/core/rules.ts`). There is no way to remove a bundled rule — replace it with a rule that matches nothing if you want it inert.
 

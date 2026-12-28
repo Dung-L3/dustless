@@ -210,3 +210,77 @@
     all: ["~/*/*/build", "~/*/build", "~/*/*/*/build"]
   minAgeDays: 30
   recoveryLabel: rebuild
+
+- id: xcode.derived_data
+  tier: green
+  desc: Xcode DerivedData, build và index tạo lại khi build
+  paths: { mac: "~/Library/Developer/Xcode/DerivedData/*" }
+  minAgeDays: 7
+  busyProcesses: [xcode, xcodebuild, simulator]
+  recoveryLabel: rebuild
+
+- id: xcode.coresimulator_caches
+  tier: green
+  desc: Cache của CoreSimulator, tạo lại khi boot simulator
+  paths: { mac: "~/Library/Developer/CoreSimulator/Caches/*" }
+  busyProcesses: [xcode, simulator]
+  recoveryLabel: rebuild
+
+- id: cocoapods.cache
+  tier: green
+  desc: CocoaPods cache, tải lại khi pod install
+  paths: { mac: "~/Library/Caches/CocoaPods/*" }
+  busyProcesses: [pod]
+  recoveryLabel: download
+
+- id: jetbrains.caches
+  tier: green
+  desc: Cache và index của IDE JetBrains, IDE dựng lại khi mở project
+  paths: { mac: "~/Library/Caches/JetBrains/*" }
+  busyProcesses: [jetbrains]
+  recoveryLabel: rebuild
+
+- id: vscode.caches
+  tier: green
+  desc: Cache của VS Code, không đụng settings hay extension
+  paths:
+    mac:
+      - "~/Library/Application Support/Code/Cache"
+      - "~/Library/Application Support/Code/CachedData"
+      - "~/Library/Application Support/Code/CachedExtensionVSIXs"
+      - "~/Library/Application Support/Code/Code Cache"
+      - "~/Library/Application Support/Code/GPUCache"
+  busyProcesses: [vscode]
+  recoveryLabel: download
+
+- id: maven.repository
+  tier: yellow
+  desc: Maven local repository, artifact mvn install từ project nội bộ không tải lại được
+  paths: { all: "~/.m2/repository" }
+  minAgeDays: 90
+  busyProcesses: [mvn]
+  recoveryLabel: download
+
+- id: xcode.archives
+  tier: yellow
+  desc: Xcode Archives, chứa dSYM để giải mã crash của bản đã phát hành
+  paths: { mac: "~/Library/Developer/Xcode/Archives/*" }
+  minAgeDays: 90
+  busyProcesses: [xcode, xcodebuild]
+  recoveryLabel: rebuild
+
+- id: xcode.device_support
+  tier: yellow
+  desc: Symbol thiết bị Xcode, tải lại khi cắm lại thiết bị
+  paths: { mac: "~/Library/Developer/Xcode/*DeviceSupport/*" }
+  minAgeDays: 60
+  busyProcesses: [xcode]
+  recoveryLabel: download
+
+- id: macos.app_logs
+  tier: yellow
+  desc: Log ứng dụng trong Library/Logs, không gồm báo cáo crash
+  paths: { mac: "~/Library/Logs/*" }
+  match: '^(?!(DiagnosticReports|CrashReporter)$)'
+  minAgeDays: 30
+  recoveryLabel: rebuild
