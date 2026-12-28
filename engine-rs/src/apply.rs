@@ -217,7 +217,7 @@ fn refusal(ctx: &Ctx, path: &str) -> Option<Reason> {
     None
 }
 
-fn delete_tree(path: &str) -> std::io::Result<()> {
+pub(crate) fn delete_tree(path: &str) -> std::io::Result<()> {
     match fs::symlink_metadata(path) {
         Ok(meta) if meta.is_dir() => fs::remove_dir_all(path),
         Ok(_) => fs::remove_file(path),

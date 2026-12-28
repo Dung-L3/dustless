@@ -70,7 +70,7 @@ pub fn bytes_of(n: u64) -> String {
     if unit == 0 { format!("{} {}", n, units[0]) } else { format!("{} {}", js_fixed(value, 1), units[unit]) }
 }
 
-fn pad_start(text: &str, width: usize) -> String {
+pub fn pad_start(text: &str, width: usize) -> String {
     let len = text.chars().count();
     if len >= width { text.to_string() } else { format!("{}{}", " ".repeat(width - len), text) }
 }
@@ -96,6 +96,22 @@ fn template(code: &str) -> Option<&'static str> {
         "unresolvable" => "từ chối: không xác minh được đường dẫn thực",
         "changed" => "từ chối: đường dẫn thay đổi trong lúc chờ xoá",
         "io_error" => "{code}: {message}",
+        "outside_roots" => "ngoài các thư mục đã quét",
+        "not_executable" => "không phải tệp thực thi",
+        "not_a_regular_file" => "không phải tệp thường",
+        "engine_unavailable" => "không chạy được engine",
+        "confirm_required" => "cần xác nhận",
+        "not_an_app" => "không phải gói .app",
+        "system_app" => "từ chối: ứng dụng hệ thống",
+        "not_allowed_dir" => "từ chối: ứng dụng không nằm trong thư mục được phép",
+        "denied_path" => "từ chối: đường dẫn bị chặn",
+        "no_bundle_id" => "không đọc được bundle id",
+        "bad_bundle_id" => "bundle id \"{id}\" không hợp lệ",
+        "leftover_escapes_home" => "từ chối: đường dẫn file liên quan ra ngoài HOME",
+        "not_a_leftover" => "từ chối: không phải file liên quan hợp lệ của ứng dụng này",
+        "target_changed" => "từ chối: ứng dụng đã thay đổi hoặc đã được cài lại; hãy bắt đầu lại",
+        "moved_to_trash" => "đã chuyển vào {path}",
+        "purged" => "đã xoá vĩnh viễn",
         _ => return None,
     })
 }

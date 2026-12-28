@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { buildApps, buildCollision, buildLarge, buildRetry } from "./parity-storage.ts";
 
 const REPO = resolve(import.meta.dir, "..");
 const RUST = join(import.meta.dir, "target", "release", "dustless");
@@ -138,6 +139,7 @@ function buildTree(home: string, withRules: boolean): void {
   write(join(home, "Downloads/skip/node_modules/dep/index.js"), 4_000);
   write(join(home, "Documents/keep/important.txt"), 1_000);
   write(join(home, "nest/outer/inner/f"), 500);
+  write(join(home, "nest/outer/side"), 7);
   if (!withRules) return;
   write(join(home, "custom/stale/f"), 100);
   stamp(join(home, "custom/stale"), 2);
@@ -201,7 +203,8 @@ function normalize(run: Run, home: string): unknown {
       .split(home)
       .join("<HOME>")
       .replace(/— \d+ms — còn trống [^\n]*/g, "— <ms> — <free>")
-      .replace(/Dung lượng trống của volume tăng [^\n]*/g, "<freed>");
+      .replace(/Dung lượng trống của volume tăng [^\n]*/g, "<freed>")
+      .replace(/quét trong \d+ms/g, "quét trong <ms>");
   }
   const cleaned = strip(body, home) as Record<string, unknown>;
   for (const key of ["findings", "outcomes"]) {
@@ -252,24 +255,38 @@ function diff(label: string, left: unknown, right: unknown): void {
   }
 }
 
-function pair(withRules: boolean): { bun: string; rust: string } {
+function pair(builder: (home: string) => void): { bun: string; rust: string } {
   const bun = mkdtempSync(join(tmpdir(), "dl-par-b-"));
   const rust = mkdtempSync(join(tmpdir(), "dl-par-r-"));
-  build(bun, withRules);
-  build(rust, withRules);
+  builder(bun);
+  builder(rust);
   return { bun, rust };
 }
 
-function compare(label: string, args: string[], withRules: boolean, selection?: (home: string) => string[]): void {
-  const { bun, rust } = pair(withRules);
+const APP_NAMES: Record<string, string> = { alpha: "alpha", beta: "Beta", gamma: "Gamma", fake: "Fake Apple", noplist: "NoPlist" };
+
+function place(arg: string, home: string): string {
+  return arg
+    .replace(/<HOME>/g, home)
+    .replace(/<(alpha|beta|gamma|fake|noplist)>/g, (_match, name: string) => join(home, "Applications", `${APP_NAMES[name]}.app`));
+}
+
+function compareWith(
+  label: string,
+  args: string[],
+  builder: (home: string) => void,
+  selection?: (home: string) => string[],
+  env: Record<string, string> = {},
+): void {
+  const { bun, rust } = pair(builder);
   const side = (engine: Engine, home: string): unknown => {
-    const extra = [...args];
+    const extra = args.map((arg) => place(arg, home));
     if (selection) {
       const file = join(home, "..", `sel-${engine}-${process.pid}.json`);
       writeFileSync(file, JSON.stringify(selection(home)));
       extra.push(file);
     }
-    const run = exec(engine, home, extra);
+    const run = exec(engine, home, extra, env);
     return { run: normalize(run, home), tree: tree(home).map((line) => line.split(home).join("<HOME>")) };
   };
   const left = side("bun", bun);
@@ -277,6 +294,10 @@ function compare(label: string, args: string[], withRules: boolean, selection?: 
   diff(label, left, right);
   rmSync(bun, { recursive: true, force: true });
   rmSync(rust, { recursive: true, force: true });
+}
+
+function compare(label: string, args: string[], withRules: boolean, selection?: (home: string) => string[]): void {
+  compareWith(label, args, (home) => build(home, withRules), selection);
 }
 
 function plain(label: string, args: string[]): void {
@@ -316,6 +337,128 @@ compare(
   (home) => [join(home, ".npm/_cacache"), join(home, "work/app1/build"), join(home, ".gradle/caches/8.5"), join(home, "nonexistent")],
 );
 compare("apply --yes --only-file empty", ["apply", "--json", "--yes", "--only-file"], false, () => []);
+
+const UI = { DUSTLESS_UI_TESTING: "1" };
+const apps = (label: string, args: string[], builder = buildApps, selection?: (home: string) => string[]): void =>
+  compareWith(label, ["apps", ...args], builder, selection, UI);
+const large = (label: string, args: string[]): void => compareWith(label, ["largefiles", ...args], buildLarge);
+const lib = (home: string, rel: string): string => join(home, "Library", rel);
+
+apps("apps --json", ["--json"]);
+apps("apps human", []);
+compareWith("apps --json on empty HOME", ["apps", "--json"], () => {}, undefined, UI);
+compareWith("apps human on empty HOME", ["apps"], () => {}, undefined, UI);
+compareWith("uninstall outside the seam never reaches a fixture app", ["apps", "--uninstall", "<alpha>", "--confirm", "--json"], buildApps);
+apps("uninstall without --confirm", ["--uninstall", "<alpha>", "--json"]);
+apps("uninstall --confirm --json", ["--uninstall", "<alpha>", "--confirm", "--json"]);
+apps("uninstall --confirm human", ["--uninstall", "<alpha>", "--confirm"]);
+apps("uninstall --purge --json", ["--uninstall", "<alpha>", "--confirm", "--purge", "--json"]);
+apps("uninstall --bundle-only --json", ["--uninstall", "<alpha>", "--confirm", "--bundle-only", "--json"]);
+apps("uninstall binary-plist app", ["--uninstall", "<beta>", "--confirm", "--json"]);
+apps("uninstall apple app is refused", ["--uninstall", "<fake>", "--confirm", "--json"]);
+apps("uninstall app not in inventory --json", ["--uninstall", "/Applications/Nope.app", "--confirm", "--json"]);
+apps("uninstall app not in inventory", ["--uninstall", "/Applications/Nope.app", "--confirm"]);
+apps("uninstall folder without Info.plist", ["--uninstall", "<noplist>", "--confirm", "--json"]);
+apps("uninstall trash name collisions", ["--uninstall", "<gamma>", "--confirm", "--json"], buildCollision);
+apps("uninstall --trash-dir", ["--uninstall", "<gamma>", "--confirm", "--json", "--trash-dir", "~/Elsewhere/Bin"]);
+apps("uninstall missing flag value", ["--uninstall", "--json"]);
+apps("unknown apps flag", ["--bogus", "--json"]);
+apps(
+  "uninstall --related-file subset",
+  ["--uninstall", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildApps,
+  (home) => [lib(home, "Caches/com.example.alpha"), lib(home, "Logs/com.example.alpha"), lib(home, "Logs/com.example.alpha")],
+);
+apps(
+  "uninstall --related-file with a foreign path",
+  ["--uninstall", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildApps,
+  (home) => [lib(home, "Caches/com.example.alpha"), join(home, "Documents", "x")],
+);
+apps(
+  "uninstall --related-file escaping HOME",
+  ["--uninstall", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildApps,
+  (home) => [join(home, "..", "escape")],
+);
+apps(
+  "uninstall-related retry",
+  ["--uninstall-related", "com.example.alpha", "--app", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildRetry,
+  (home) => [lib(home, "Caches/com.example.alpha"), lib(home, "Preferences/com.example.alpha.plist"), lib(home, "Containers/com.example.ghost")],
+);
+apps(
+  "uninstall-related --purge retry",
+  ["--uninstall-related", "com.example.alpha", "--app", "<alpha>", "--confirm", "--purge", "--json", "--related-file"],
+  buildRetry,
+  (home) => [lib(home, "Caches/com.example.alpha"), lib(home, "Application Support/com.example.alpha")],
+);
+apps(
+  "uninstall-related while the app exists",
+  ["--uninstall-related", "com.example.alpha", "--app", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildApps,
+  (home) => [lib(home, "Caches/com.example.alpha")],
+);
+apps(
+  "uninstall-related not a leftover",
+  ["--uninstall-related", "com.example.alpha", "--app", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildRetry,
+  (home) => [join(home, "Documents")],
+);
+apps(
+  "uninstall-related bad bundle id",
+  ["--uninstall-related", "../../x", "--app", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildRetry,
+  () => [],
+);
+apps(
+  "uninstall-related apple bundle id",
+  ["--uninstall-related", "com.apple.x", "--app", "<alpha>", "--confirm", "--json", "--related-file"],
+  buildRetry,
+  () => [],
+);
+apps(
+  "uninstall-related without --confirm",
+  ["--uninstall-related", "com.example.alpha", "--app", "<alpha>", "--json", "--related-file"],
+  buildRetry,
+  (home) => [lib(home, "Caches/com.example.alpha")],
+);
+apps(
+  "uninstall-related app outside the app dirs",
+  ["--uninstall-related", "com.example.alpha", "--app", "/tmp/Foo.app", "--confirm", "--json", "--related-file"],
+  buildRetry,
+  () => [],
+);
+
+large("largefiles --json", ["--json"]);
+large("largefiles human", []);
+large("largefiles --min-size 1b --json", ["--json", "--min-size", "1b"]);
+large("largefiles --min-size 1mb", ["--min-size", "1mb"]);
+large("largefiles --min-size 300MiB", ["--json", "--min-size", "300MiB"]);
+large("largefiles --min-size 1.5gb (empty human)", ["--min-size", "1.5gb"]);
+large("largefiles --min-size 0 --limit 3", ["--json", "--min-size", "0", "--limit", "3"]);
+large("largefiles --limit bad is ignored", ["--json", "--min-size", "1mb", "--limit", "abc"]);
+large("largefiles --limit 0 is ignored", ["--json", "--min-size", "1mb", "--limit", "0"]);
+large("largefiles --min-size nonsense --json", ["--json", "--min-size", "twenty"]);
+large("largefiles --min-size nonsense", ["--min-size", "twenty"]);
+large("largefiles --min-size missing value", ["--json", "--min-size"]);
+large("largefiles --limit missing value", ["--json", "--limit"]);
+large("largefiles unknown flag", ["--json", "--bogus"]);
+const del = (label: string, rel: string, ...rest: string[]): void =>
+  compareWith(label, ["largefiles", "--delete", `<HOME>/${rel}`, ...rest], buildLarge);
+del("largefiles --delete without --confirm", "Downloads/film.mov", "--json");
+del("largefiles --delete --confirm (trash collision)", "Downloads/film.mov", "--confirm", "--json");
+del("largefiles --delete --confirm human", "Downloads/backup.tar", "--confirm");
+del("largefiles --delete --trash-dir", "Downloads/backup.tar", "--confirm", "--json", "--trash-dir", "<HOME>/Bin");
+del("largefiles --delete a symlink", "Downloads/film-link.mov", "--confirm", "--json");
+del("largefiles --delete a protected symlink", "Downloads/home-link", "--confirm", "--json");
+del("largefiles --delete via a symlinked parent", "downloads-alias/backup.tar", "--confirm", "--json");
+del("largefiles --delete a directory", "Downloads", "--confirm", "--json");
+del("largefiles --delete a red-listed file", "Documents/notes.bin", "--confirm", "--json");
+del("largefiles --delete inside .git", "project/.git/objects/pack-0001", "--confirm", "--json");
+del("largefiles --delete a missing file", "Downloads/ghost.mov", "--confirm", "--json");
+del("largefiles --delete outside HOME", "../outside.bin", "--confirm", "--json");
+compareWith("largefiles --delete with no value", ["largefiles", "--delete", "--json"], buildLarge);
 
 console.log(`\n${checks - failures}/${checks} parity checks match`);
 process.exit(failures === 0 ? 0 : 1);

@@ -105,6 +105,9 @@ pub fn errno_code(err: &io::Error) -> String {
         Some(code) if code == libc::EIO => "EIO",
         Some(code) if code == libc::EISDIR => "EISDIR",
         Some(code) if code == libc::EMFILE => "EMFILE",
+        Some(code) if code == libc::EXDEV => "EXDEV",
+        Some(code) if code == libc::EEXIST => "EEXIST",
+        Some(code) if code == libc::ENOTSUP => "ENOTSUP",
         _ => "EUNKNOWN",
     };
     name.to_string()
