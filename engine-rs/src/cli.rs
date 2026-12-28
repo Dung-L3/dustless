@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, IsTerminal, Write};
 
 const GLOBAL_FLAGS: [&str; 5] = ["json", "quiet", "yes", "help", "version"];
-const DEFERRED: [&str; 8] = ["doctor", "net", "awdl", "power", "mcp", "ram", "apps", "largefiles"];
+const DEFERRED: [&str; 6] = ["doctor", "net", "awdl", "power", "mcp", "ram"];
 
 fn command_flags(command: &str) -> &'static [&'static str] {
     match command {
@@ -37,6 +37,11 @@ fn help() -> String {
   dustless apply                xóa GREEN, hỏi từng mục YELLOW
   dustless apply --only-file <selection.json>  chỉ xóa đúng các path trong mảng JSON này
   dustless rule list|show|validate
+  dustless apps [--json]        liệt kê ứng dụng .app
+  dustless apps --uninstall <path> --confirm [--purge] [--related-file <json>] [--json]  gỡ ứng dụng (di chuyển đến Thùng rác)
+  dustless apps --uninstall-related <bundle id> --app <path> --related-file <json> --confirm [--purge]  dọn dữ liệu còn sót sau gỡ một phần
+  dustless largefiles [--json] [--min-size 200mb] [--limit 50]  liệt kê tệp lớn nhất trong thư mục home
+  dustless largefiles --delete <path> --confirm [--json]  chuyển một tệp sang Thùng rác (không xóa vĩnh viễn; từ chối danh sách đỏ)
   dustless version | help
 
 Cờ chung: --json (máy đọc) --quiet (ít chữ, không giấu lỗi) --yes (không hỏi)",
@@ -127,6 +132,8 @@ fn dispatch(args: &Args, printer: &Printer) -> Result<i32, String> {
     match command {
         "scan" => run_scan(&ctx, args, printer),
         "apply" => run_apply(&ctx, args, printer),
+        "apps" => run_storage(&ctx, args, printer, true),
+        "largefiles" => run_storage(&ctx, args, printer, false),
         "rule" => run_rule(&ctx, args, printer, positional.get(1).copied().unwrap_or(""), &positional[positional.len().min(2)..]),
         "version" => {
             print_version(args);
@@ -141,7 +148,7 @@ fn dispatch(args: &Args, printer: &Printer) -> Result<i32, String> {
     }
 }
 
-fn emit<T: serde::Serialize>(value: &T) {
+pub(crate) fn emit<T: serde::Serialize>(value: &T) {
     write_out(&format!("{}\n", serde_json::to_string(value).unwrap_or_else(|_| "null".to_string())));
 }
 
@@ -159,6 +166,13 @@ fn print_apply_report(args: &Args, printer: &Printer, report: &ApplyReport) {
     } else {
         print_apply(printer, report);
     }
+}
+
+fn run_storage(ctx: &Ctx, args: &Args, printer: &Printer, apps: bool) -> Result<i32, String> {
+    if !cfg!(target_os = "macos") {
+        return Err("apps và largefiles chỉ chạy trên macOS trong engine Rust".to_string());
+    }
+    if apps { crate::cli_storage::run_apps(ctx, args, printer) } else { crate::cli_storage::run_largefiles(ctx, args, printer) }
 }
 
 fn run_scan(ctx: &Ctx, args: &Args, printer: &Printer) -> Result<i32, String> {
