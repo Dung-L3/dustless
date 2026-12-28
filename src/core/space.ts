@@ -10,8 +10,6 @@ export type MeasuredPath = { path: string; bytes: number };
 
 export type TreeUsage = { bytes: number; mtime: number };
 
-// Bytes the file occupies on disk (st_blocks × 512), which is what deleting it frees. Windows has no block
-// count, and a symlink keeps its length because APFS stores short targets inline with zero blocks.
 export function diskBytes(meta: { size: number; blocks: number; isSymbolicLink(): boolean }): number {
   return process.platform === "win32" || meta.isSymbolicLink() ? meta.size : meta.blocks * 512;
 }
