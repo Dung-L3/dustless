@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-// KiB and written for real: largefiles counts allocated blocks, so a sparse file would measure 0 (DECISIONS 214).
 const KiB = 1024;
 const PINNED = 1_680_674_828;
 
