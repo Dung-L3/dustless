@@ -1,4 +1,5 @@
 import { parse, resolve } from "node:path";
+import { describeReason } from "../core/messages.ts";
 import { HOME, isHomeOrAncestor, realGuard } from "../core/paths.ts";
 import type { Finding, Tier } from "../types.ts";
 
@@ -93,10 +94,14 @@ export function assertPathDeletable(finding: Finding): void {
   }
 }
 
+export function noteText(finding: Finding): string {
+  return finding.note.map((reason) => describeReason(reason)).join(", ");
+}
+
 export function assertNotBlocked(finding: Finding): void {
   if (!finding.blocked) return;
   throw new AgentRefusal(
-    `${finding.ruleId} at ${finding.path} FAILED verification, so it is hard-blocked: ${finding.note || "verification failed"}. ` +
+    `${finding.ruleId} at ${finding.path} FAILED verification, so it is hard-blocked: ${noteText(finding) || "verification failed"}. ` +
       "Scan again and let the user resolve the cause before asking to delete anything here. Nothing is deleted on a failed verification.",
   );
 }

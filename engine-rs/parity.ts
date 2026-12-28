@@ -20,7 +20,7 @@ const REPO = resolve(import.meta.dir, "..");
 const RUST = join(import.meta.dir, "target", "release", "dustless");
 const DAY = 86_400;
 const BASE = Math.floor(Date.now() / 1000);
-const VOLATILE = new Set(["scannedMs", "freeBefore", "freeAfter", "freed", "elapsedMs"]);
+const VOLATILE = new Set(["scannedMs", "freeBefore", "freeAfter", "freed", "elapsedMs", "scanned_ms", "free_before", "free_after", "elapsed_ms", "free"]);
 
 type Run = { code: number; stdout: string; stderr: string };
 type Engine = "bun" | "rust";
@@ -172,11 +172,11 @@ function buildTree(home: string, withRules: boolean): void {
   writeFileSync(join(home, ".config/dustless/rules.yaml"), `${rules.join("\n\n")}\n`);
 }
 
-function exec(engine: Engine, home: string, args: string[], extraEnv: Record<string, string> = {}): Run {
+function exec(engine: Engine, home: string, args: string[], extraEnv: Record<string, string> = {}, input?: string): Run {
   const env = { ...process.env, HOME: home, NO_COLOR: "1", ...extraEnv };
   delete (env as Record<string, string | undefined>)["XDG_CONFIG_HOME"];
   const cmd = engine === "bun" ? ["bun", [join(REPO, "src/cli.ts"), ...args]] : [RUST, args];
-  const out = spawnSync(cmd[0] as string, cmd[1] as string[], { cwd: REPO, env, encoding: "utf8", timeout: 120_000 });
+  const out = spawnSync(cmd[0] as string, cmd[1] as string[], { cwd: REPO, env, encoding: "utf8", timeout: 120_000, input });
   return { code: out.status ?? -1, stdout: out.stdout ?? "", stderr: out.stderr ?? "" };
 }
 
@@ -459,6 +459,98 @@ del("largefiles --delete inside .git", "project/.git/objects/pack-0001", "--conf
 del("largefiles --delete a missing file", "Downloads/ghost.mov", "--confirm", "--json");
 del("largefiles --delete outside HOME", "../outside.bin", "--confirm", "--json");
 compareWith("largefiles --delete with no value", ["largefiles", "--delete", "--json"], buildLarge);
+function plainWith(label: string, args: string[], env: Record<string, string>): void {
+  const home = mkdtempSync(join(tmpdir(), "dl-par-e-"));
+  diff(label, normalize(exec("bun", home, args, env), home), normalize(exec("rust", home, args, env), home));
+  rmSync(home, { recursive: true, force: true });
+}
+
+function mcpLine(line: string, home: string): unknown {
+  const body = JSON.parse(line) as { result?: { content?: { text: string }[]; structuredContent?: unknown } };
+  const text = body.result?.content?.[0]?.text;
+  if (text !== undefined && body.result?.content) {
+    const flat = text
+      .replace(/\d+ms/g, "<ms>")
+      .replace(/Free before: [^\n]*/g, "<free>")
+      .replace(/Volume free space rose by [^\n]*/g, "<freed>")
+      .replace(/\n\nkey [\s\S]*$/, "<doctor>");
+    body.result.content[0]!.text = flat.includes("rules. Sizes are only known after scan") ? flat.split("\n")[0]! : flat;
+  }
+  return strip(body, home);
+}
+
+function mcp(label: string, messages: unknown[]): void {
+  const input = `${messages.map((message) => JSON.stringify(message)).join("\n")}\n`;
+  const run = (engine: Engine): unknown => {
+    const home = mkdtempSync(join(tmpdir(), "dl-par-m-"));
+    const out = exec(engine, home, ["mcp"], {}, input);
+    const lines = out.stdout.split("\n").filter(Boolean).map((line) => mcpLine(line, home));
+    rmSync(home, { recursive: true, force: true });
+    return { code: out.code, lines };
+  };
+  diff(label, run("bun"), run("rust"));
+}
+
+function call(id: number, name: string, args?: unknown): unknown {
+  return { jsonrpc: "2.0", id, method: "tools/call", params: args === undefined ? { name } : { name, arguments: args } };
+}
+
+const USER = { USER: "mac" };
+plainWith("awdl --print-privilege --json", ["awdl", "--print-privilege", "--json"], USER);
+plainWith("awdl --print-privilege", ["awdl", "--print-privilege"], USER);
+plainWith("awdl --print-privilege hostile user", ["awdl", "--print-privilege", "--json"], { USER: "mac ALL=(root) NOPASSWD: /bin/sh" });
+plainWith("power --print-privilege --json", ["power", "--print-privilege", "--json"], USER);
+plainWith("power --print-privilege", ["power", "--print-privilege"], USER);
+plainWith("net --print-privilege --json", ["net", "--print-privilege", "--json"], USER);
+plain("awdl --on --off", ["awdl", "--on", "--off", "--json"]);
+plain("power bad mode", ["power", "--low-power-mode", "maybe", "--json"]);
+plain("awdl --json", ["awdl", "--json"]);
+plain("awdl", ["awdl"]);
+plain("power --json", ["power", "--json"]);
+plain("power", ["power"]);
+plain("net --advanced --json", ["net", "--advanced", "--json"]);
+plain("net --advanced", ["net", "--advanced"]);
+plain("net --dry-run (all ops) --json", ["net", "--dry-run", "--reset-dns", "--renew-dhcp", "--clear-arp", "--reset-mtu", "--flush-routing", "--json"]);
+plain("net --dry-run default", ["net", "--dry-run"]);
+plain("ram --kill 1", ["ram", "--kill", "1", "--json"]);
+plain("ram --kill missing pid", ["ram", "--kill", "99999999", "--confirm", "--json"]);
+plain("ram --kill bad", ["ram", "--kill", "abc", "--json"]);
+plain("ram --kill human", ["ram", "--kill", "1"]);
+compare("rule add single path", ["rule", "add", "my.rule", "green", "desc của tôi", "download", "~/.mycache"], false);
+compare("rule add refuses ~/*", ["rule", "add", "evil.green", "green", "test rule", "download", "~/*"], true);
+compare("rule add refuses bad tier", ["rule", "add", "my.badtier", "purple", "desc", "download", "~/.bad"], true);
+compare("rule add refuses injected id", ["rule", "add", "my.rule\n- id: evil", "green", "desc", "download", "~/.bad"], true);
+compare("rule add refuses missing recovery", ["rule", "add", "my.other", "green", "desc", "~/.bad"], false);
+compare("rule add numeric id", ["rule", "add", "123", "green", "numeric id", "download", "~/.numeric"], true);
+
+mcp("mcp protocol", [
+  { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } },
+  { jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999" } },
+  { jsonrpc: "2.0", method: "notifications/initialized" },
+  { jsonrpc: "2.0", id: 3, method: "tools/list" },
+  { jsonrpc: "2.0", id: 4, method: "ping" },
+  { jsonrpc: "2.0", id: 5, method: "nope" },
+  { jsonrpc: "2.0", id: "x", method: "" },
+  [1, 2],
+  { id: 4 },
+  { jsonrpc: "2.0", id: null, method: "ping" },
+]);
+mcp("mcp tools", [
+  call(6, "list_rules"),
+  call(7, "list_rules", { tier: "yellow" }),
+  call(8, "list_rules", { tier: "purple" }),
+  call(9, "scan", { roots: [tmpdir()] }),
+  call(10, "scan", { rule_id: "nope", roots: [tmpdir()] }),
+  call(11, "scan", { min_bytes: -1 }),
+  call(12, "scan", { roots: "x" }),
+  call(13, "apply", { rule_ids: ["npm.cacache"] }),
+  call(14, "apply", { rule_ids: ["made.up"], confirm: true }),
+  call(15, "apply", { rule_ids: "npm.cacache", confirm: true }),
+  call(16, "apply", {}),
+  call(17, "apply", { rule_ids: ["npm.cacache"], tier: "red" }),
+  call(18, "nothing"),
+  call(19, "scan", [1]),
+]);
 
 console.log(`\n${checks - failures}/${checks} parity checks match`);
 process.exit(failures === 0 ? 0 : 1);

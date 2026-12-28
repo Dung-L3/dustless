@@ -244,6 +244,7 @@ struct ApplicationsView: View {
                         ApplicationRow(
                             app: app,
                             isRunning: control.isRunning(app),
+                            isSelf: control.isSelf(app),
                             expanded: expanded.contains(app.id),
                             isWorking: control.workingApp == app.path,
                             onToggle: {
@@ -319,6 +320,7 @@ private struct ApplicationsLeftoverCard: View {
 private struct ApplicationRow: View {
     let app: InstalledApp
     let isRunning: Bool
+    let isSelf: Bool
     let expanded: Bool
     let isWorking: Bool
     let onToggle: () -> Void
@@ -341,6 +343,9 @@ private struct ApplicationRow: View {
                             .accessibilityIdentifier("applications.app.\(app.bundleId)")
                         if app.isProtected {
                             StatusPill(text: settings.t("appsProtected"), tone: .danger, icon: "lock.fill")
+                        }
+                        if isSelf {
+                            StatusPill(text: settings.t("appsCurrentApp"), tone: .neutral, icon: "leaf.fill")
                         }
                         if isRunning {
                             StatusPill(text: settings.t("appRunning"), tone: .accent)
@@ -393,8 +398,9 @@ private struct ApplicationRow: View {
                     }
                 }
                 .buttonStyle(DestructiveButtonStyle())
-                .disabled(isWorking || app.isProtected)
-                .help(settings.t("appsUninstall"))
+                .disabled(isWorking || app.isProtected || isSelf)
+                .help(isSelf ? settings.t("appsSelfUninstall") : settings.t("appsUninstall"))
+                .accessibilityHint(isSelf ? settings.t("appsSelfUninstall") : settings.t("appsUninstall"))
                 .accessibilityIdentifier("applications.uninstall.\(app.bundleId)")
             }
             .padding(Theme.Space.m)

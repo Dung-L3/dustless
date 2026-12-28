@@ -75,6 +75,15 @@ pub fn pad_start(text: &str, width: usize) -> String {
     if len >= width { text.to_string() } else { format!("{}{}", " ".repeat(width - len), text) }
 }
 
+pub fn js_fixed_pad(value: f64, width: usize) -> String {
+    pad_start(&js_fixed(value, 1), width)
+}
+
+pub fn pad_end(text: &str, width: usize) -> String {
+    let len = text.chars().count();
+    if len >= width { text.to_string() } else { format!("{}{}", text, " ".repeat(width - len)) }
+}
+
 fn template(code: &str) -> Option<&'static str> {
     Some(match code {
         "min_age" | "stale_days" => "mới {age} ngày, rule yêu cầu ≥ {min} ngày",

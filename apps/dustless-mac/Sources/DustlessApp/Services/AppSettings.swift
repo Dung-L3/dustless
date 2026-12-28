@@ -25,6 +25,7 @@ final class AppSettings: ObservableObject {
         static let language = "dustless.language"
         static let appearance = "dustless.appearance"
         static let showInDock = "dustless.showInDock"
+        static let autoAirDropOnBattery = "dustless.autoAirDropOnBattery"
     }
 
     private let store = SettingsStore()
@@ -47,6 +48,10 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    @Published var autoAirDropOnBattery: Bool {
+        didSet { store.set(autoAirDropOnBattery, forKey: Key.autoAirDropOnBattery) }
+    }
+
     init() {
         let stored = store.string(Key.language)
         language = stored.flatMap(Lang.init(rawValue:))
@@ -54,6 +59,7 @@ final class AppSettings: ObservableObject {
         let storedAppearance = store.string(Key.appearance)
         appearance = storedAppearance.flatMap(AppAppearance.init(rawValue:)) ?? .system
         showInDock = store.object(Key.showInDock) as? Bool ?? true
+        autoAirDropOnBattery = store.object(Key.autoAirDropOnBattery) as? Bool ?? false
         applyAppearance()
         applyActivationPolicy()
     }

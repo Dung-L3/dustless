@@ -51,8 +51,12 @@ final class ApplicationsControl: ObservableObject {
         !RunningAppIdentity.running(bundleId: app.bundleId, appPath: app.path).isEmpty
     }
 
+    func isSelf(_ app: InstalledApp) -> Bool {
+        RunningAppIdentity.isSamePath(app.path, Bundle.main.bundleURL.path)
+    }
+
     func requestUninstall(_ app: InstalledApp) {
-        guard !isWorking, !app.isProtected else { return }
+        guard !isWorking, !app.isProtected, !isSelf(app) else { return }
         pendingSheet = app
     }
 
@@ -71,6 +75,8 @@ final class ApplicationsControl: ObservableObject {
         workingApp = app.path
         error = nil
         isQuitting = false
+        clearResult()
+        retry = nil
         defer {
             workingApp = nil
             isQuitting = false
@@ -118,6 +124,7 @@ final class ApplicationsControl: ObservableObject {
         workingApp = retry.app.path
         error = nil
         isQuitting = false
+        clearResult()
         defer { workingApp = nil }
 
         do {

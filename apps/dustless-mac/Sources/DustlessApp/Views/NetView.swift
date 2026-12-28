@@ -5,8 +5,11 @@ import AppKit
 struct NetView: View {
     @State private var pendingOp: NetOp?
     @State private var pendingPrivilege = false
+    @State private var pendingAirDrop: Bool?
+    @State private var pendingAuto = false
     @State private var showAdvanced = false
     @ObservedObject var net: NetControl
+    @ObservedObject private var power = PowerSourceMonitor.shared
     @EnvironmentObject private var settings: AppSettings
 
     @State private var query = ""
@@ -42,9 +45,23 @@ struct NetView: View {
         } message: {
             Text(confirmMessage)
         }
-        .awdlPrivilegeConfirm(isPresented: $pendingPrivilege) {
+        .awdlPrivilegeConfirm(
+            isPresented: $pendingPrivilege,
+            onCancel: {
+                pendingAirDrop = nil
+                pendingAuto = false
+            }
+        ) {
+            let airDrop = pendingAirDrop
+            let auto = pendingAuto
+            pendingAirDrop = nil
+            pendingAuto = false
             pendingPrivilege = false
-            Task { await net.awdl.installPrivilege() }
+            Task {
+                guard await net.awdl.installPrivilege() else { return }
+                if let airDrop { await net.awdl.setEnabled(airDrop) }
+                if auto { AirDropPowerPolicy.shared.setAuto(true, settings: settings) }
+            }
         }
     }
 
@@ -116,27 +133,33 @@ struct NetView: View {
             Text(settings.t("awdlTitle"))
                 .panelSectionHeader()
 
-            HStack(alignment: .top, spacing: PanelStyle.Space.m) {
-                Image(systemName: "airdrop")
-                    .font(.system(size: 16))
-                    .foregroundStyle(net.awdl.isOn ? Color.blue : Color.secondary)
+            VStack(alignment: .leading, spacing: PanelStyle.Space.m) {
+                HStack(alignment: .top, spacing: PanelStyle.Space.m) {
+                    Image(systemName: "airdrop")
+                        .font(.system(size: 16))
+                        .foregroundStyle(net.awdl.isOn ? Color.blue : Color.secondary)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(awdlStateText)
-                        .font(PanelFont.emphasis())
-                        .accessibilityIdentifier("network.awdl.state")
-                    Text(settings.t("awdlNote"))
-                        .font(PanelFont.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .truncationMode(.tail)
-                        .help(settings.t("awdlNote"))
-                        .accessibilityLabel(settings.t("awdlNote"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(awdlStateText)
+                            .font(PanelFont.emphasis())
+                            .accessibilityIdentifier("network.awdl.state")
+                        Text(settings.t("awdlNote"))
+                            .font(PanelFont.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .truncationMode(.tail)
+                            .help(settings.t("awdlNote"))
+                            .accessibilityLabel(settings.t("awdlNote"))
+                    }
+
+                    Spacer(minLength: PanelStyle.Space.s)
+
+                    airDropControls
                 }
 
-                Spacer(minLength: PanelStyle.Space.s)
+                Divider()
 
-                airDropControls
+                airDropAuto
             }
             .surfaceCard(padding: Theme.Space.m)
 
@@ -158,10 +181,11 @@ struct NetView: View {
     private var airDropControls: some View {
         HStack(spacing: PanelStyle.Space.s) {
             if net.awdl.privilegeInstalled {
-                Label(settings.t("awdlInstalled"), systemImage: "checkmark.seal.fill")
-                    .font(PanelFont.secondary)
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .help(settings.t("awdlInstalled"))
+                    .accessibilityLabel(settings.t("awdlInstalled"))
                     .accessibilityIdentifier("network.awdl.installed")
             } else {
                 Button(settings.t("awdlInstall")) {
@@ -175,17 +199,44 @@ struct NetView: View {
                 .accessibilityIdentifier("network.awdl.install")
             }
 
-            let turningOn = !net.awdl.isOn
-            Button(turningOn ? settings.t("awdlTurnOn") : settings.t("awdlTurnOff")) {
-                Task { await net.setAirDrop(turningOn) }
-            }
-            .controlSize(.small)
+            DustlessSwitch(
+                isOn: Binding(
+                    get: { net.awdl.isOn },
+                    set: { on in requestAirDrop(on) }
+                ),
+                label: "AirDrop"
+            )
             .disabled(net.awdl.busy || net.awdl.state == nil || net.awdl.state == .absent)
-            .help(turningOn ? settings.t("awdlTurnOn") : settings.t("awdlTurnOff"))
-            .accessibilityLabel(turningOn ? settings.t("awdlTurnOn") : settings.t("awdlTurnOff"))
+            .help(net.awdl.isOn ? settings.t("awdlTurnOff") : settings.t("awdlTurnOn"))
+            .accessibilityValue(settings.t(net.awdl.isOn ? "awdlOnShort" : "awdlOffShort"))
             .accessibilityIdentifier("network.awdl.toggle")
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var airDropAuto: some View {
+        AirDropAutoRow(
+            settings: settings,
+            awdl: net.awdl,
+            power: power,
+            isBusy: net.awdl.busy,
+            identifier: "network.awdl.auto"
+        ) {
+            pendingAirDrop = nil
+            pendingAuto = true
+            pendingPrivilege = true
+        }
+    }
+
+    private func requestAirDrop(_ on: Bool) {
+        guard !net.awdl.busy else { return }
+        guard net.awdl.privilegeInstalled else {
+            pendingAuto = false
+            pendingAirDrop = on
+            pendingPrivilege = true
+            return
+        }
+        Task { await net.awdl.setEnabled(on) }
     }
 
     private var filterBar: some View {
