@@ -2,7 +2,7 @@ use crate::util::{Ctx, SEP, is_not_found, path_root, realpath, resolve, split_se
 use regex_lite::Regex;
 use std::sync::LazyLock;
 
-const RED_SOURCES: [&str; 27] = [
+const RED_SOURCES: [&str; 28] = [
     "Keychains?",
     "/Mail(\\.v2)?/",
     "Mail(\\.v2)?$",
@@ -30,6 +30,8 @@ const RED_SOURCES: [&str; 27] = [
     "com~apple~CloudDocs(/|$)",
     "\\.Trash(/|$)",
     "com\\.apple\\.TimeMachine\\.localsnapshots",
+    // anchored at a home directory: secrets and Apple app data that no substring above catches (DECISIONS 213)
+    "^([a-z]:)?/(Users|home)/[^/]+/(\\.ssh|\\.gnupg|\\.aws|\\.azure|\\.kube|\\.docker|\\.netrc|\\.password-store|\\.config/(gcloud|gh)|Library/(Accounts|Cookies|Safari|Group Containers/group\\.com\\.apple\\.[^/]*))(/|$)",
 ];
 
 static RED: LazyLock<Vec<Regex>> = LazyLock::new(|| {

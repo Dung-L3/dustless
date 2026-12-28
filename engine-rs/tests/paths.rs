@@ -308,3 +308,42 @@ fn path_helpers_follow_node_path_semantics() {
     assert_eq!(resolve("/a/./b/../c//d/"), "/a/c/d");
     assert_eq!(resolve("/.."), "/");
 }
+
+#[test]
+fn secrets_and_apple_app_data_under_a_home_directory_are_red() {
+    for path in [
+        "/Users/a/.ssh",
+        "/Users/a/.ssh/id_ed25519",
+        "/Users/a/.gnupg/",
+        "/Users/a/.aws/credentials",
+        "/Users/a/.azure",
+        "/Users/a/.kube/config",
+        "/Users/a/.docker/config.json",
+        "/Users/a/.netrc",
+        "/Users/a/.password-store/x.gpg",
+        "/Users/a/.config/gh/hosts.yml",
+        "/Users/a/.config/gcloud",
+        "/Users/a/Library/Accounts",
+        "/Users/a/Library/Cookies/Cookies.binarycookies",
+        "/Users/a/Library/Safari/History.db",
+        "/Users/a/Library/Group Containers/group.com.apple.notes",
+        "/users/a/library/group containers/group.com.apple.notes/x",
+        "/home/a/.ssh/known_hosts",
+        "C:/Users/a/.ssh/id_rsa",
+        "/Users/a//.ssh//",
+    ] {
+        assert!(is_red(path), "{path}");
+    }
+    for path in [
+        "/Users/a/.sshx",
+        "/Users/a/project/.ssh-cache",
+        "/tmp/.ssh",
+        "/Users/a/.config/ghostty",
+        "/Users/a/Library/Caches/com.apple.Safari.x/.cache",
+        "/Users/a/Library/Group Containers/group.com.example.app",
+        "/Users/a/.gradle/caches/8.12",
+        "/Users/a/.dockerignore",
+    ] {
+        assert!(!is_red(path), "{path}");
+    }
+}

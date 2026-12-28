@@ -297,6 +297,8 @@ const RED_PATTERNS: RegExp[] = [
   /com~apple~CloudDocs(\/|$)/i,
   /\.Trash(\/|$)/i,
   /com\.apple\.TimeMachine\.localsnapshots/i,
+  // anchored at a home directory: secrets and Apple app data that no substring above catches (DECISIONS 213)
+  /^([a-z]:)?\/(Users|home)\/[^\/]+\/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.docker|\.netrc|\.password-store|\.config\/(gcloud|gh)|Library\/(Accounts|Cookies|Safari|Group Containers\/group\.com\.apple\.[^\/]*))(\/|$)/i,
 ];
 
 export function isRed(path: string): boolean {
