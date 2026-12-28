@@ -141,6 +141,7 @@ struct MemoryProcessRow: View {
             .buttonStyle(.plain)
             .help(settings.t("memoryStopNamed", ["name": proc.name]))
             .accessibilityLabel(settings.t("memoryStopNamed", ["name": proc.name]))
+            .accessibilityHint(settings.t("memoryStopHint"))
             .accessibilityIdentifier("memory.stop.\(proc.pid)")
             .disabled(isStopping)
         }
