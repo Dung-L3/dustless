@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Interface text is readable and row actions no longer shout.** Fixed 9 to 11 pt fonts now use a semantic text style (11 pt on macOS). Cleanup All and None are bordered buttons, and the per-row Applications Uninstall and Memory Stop buttons are neutral, so red appears only in the confirmation sheets. Memory Stop gained a VoiceOver hint in all three languages.
+
 **Dustless no longer offers to uninstall the copy that is running it.** The Applications list marked its own bundle as an ordinary row with an active Uninstall button; confirming it asked Dustless to quit itself before the engine ran, so the app disappeared and nothing was removed. The row now carries a **Current app** badge and the Uninstall control is disabled with an explanation to quit Dustless and delete it from Applications. A new uninstall also clears the previous result card, so a stale success cannot sit next to a new refusal.
 
 **VM mode keeps the Mac awake and turns Low Power Mode off on battery.** The menu bar popover and Settings share one switch; it starts a `ProcessInfo` idle-sleep assertion, disables the battery-only Low Power Mode through a one-time scoped sudoers rule limited to `/usr/bin/pmset -b lowpowermode 0` and `1`, and restores the previous value when switched off, on quit, and on the next launch after a crash. The caption reports the measured power source and Low Power Mode state; the switch never starts or stops the VM, and it asks for the permission instead of prompting while unplugging.
