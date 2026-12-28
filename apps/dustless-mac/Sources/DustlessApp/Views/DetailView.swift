@@ -114,15 +114,13 @@ struct DetailView: View {
                 Spacer(minLength: Theme.Space.s)
                 if store.tierTab != .locked && !allItems.isEmpty {
                     Button(settings.t("selectAll")) { store.selectAll(in: store.tierTab) }
-                        .buttonStyle(.plain)
-                        .font(Theme.Font.caption)
-                        .foregroundStyle(Theme.Palette.accent)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .disabled(store.isBusy)
                         .accessibilityIdentifier("cleanup.selectAll")
                     Button(settings.t("selectNone")) { store.selectNone(in: store.tierTab) }
-                        .buttonStyle(.plain)
-                        .font(Theme.Font.caption)
-                        .foregroundStyle(Theme.Palette.textMuted)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .disabled(store.isBusy)
                         .accessibilityIdentifier("cleanup.selectNone")
                 }
