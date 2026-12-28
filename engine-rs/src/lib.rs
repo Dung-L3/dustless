@@ -1,4 +1,6 @@
 pub mod apply;
+#[cfg(target_os = "macos")]
+mod bulk;
 pub mod busy;
 pub mod cli;
 pub mod guard;
