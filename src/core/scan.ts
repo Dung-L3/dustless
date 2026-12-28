@@ -39,7 +39,8 @@ export async function scan(opts: { roots?: string[]; minBytes?: number } = {}): 
   for (const [ruleId, data] of unscannableMap) {
     if (data.hasScannablePath) continue;
     const allReasons = [...data.reasons.entries()].sort(([a], [b]) => a.localeCompare(b));
-    const primaryReason = allReasons[0]?.[0] ?? "error";
+    // a real failure outranks "absent": a rule with one missing and one failing pattern reports the failure
+    const primaryReason = (allReasons.find(([reason]) => reason !== "absent") ?? allReasons[0])?.[0] ?? "error";
     const allPatterns = new Set<string>();
     for (const patterns of data.reasons.values()) for (const p of patterns) allPatterns.add(p);
     unscannable.push({
@@ -86,7 +87,7 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
     let hasAnyPath = false;
     const protectedPaths = new Set<string>();
     const ruleData = unscannableMap?.get(rule.id) ?? { rule, reasons: new Map<UnscannableReason, Set<string>>(), hasScannablePath: false };
-    for (const result of results) {
+    for (const [index, result] of results.entries()) {
       if (result.error) {
         const reason = reasonFromCode(result.error.code);
         const set = ruleData.reasons.get(reason) ?? new Set();
@@ -110,6 +111,11 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
           hasAnyPath = true;
           ruleData.hasScannablePath = true;
         }
+      } else {
+        // the pattern resolved but matched nothing (an empty cache folder): nothing to scan, not an error
+        const set = ruleData.reasons.get("absent") ?? new Set();
+        set.add(patterns[index] as string);
+        ruleData.reasons.set("absent", set);
       }
     }
     unscannableMap?.set(rule.id, ruleData);

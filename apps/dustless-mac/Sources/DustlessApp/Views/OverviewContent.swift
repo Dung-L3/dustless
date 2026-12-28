@@ -17,7 +17,7 @@ struct OverviewContent: View {
             ScanPermissionNotice(store: store)
 
             if let report = store.report {
-                if blockedCount > 0 || report.unscannableSummary.total > 0 {
+                if blockedCount > 0 || report.unscannableSummary.needsAttention > 0 {
                     attentionCard(report)
                 }
                 largestFindings(report)

@@ -260,3 +260,28 @@ fn the_accounting_helper_drops_a_nested_path_and_keeps_the_parent() {
     assert!(is_nested("/a/b/", "/a/b"));
     assert!(!is_nested("/a/bc", "/a/b"));
 }
+
+#[test]
+fn a_glob_that_matches_nothing_in_an_existing_folder_is_absent_not_an_error() {
+    let sb = sandbox();
+    sb.write_home(".android/avd/.keep", 0);
+    sb.rules("- id: t.emptyglob\n  tier: green\n  desc: e\n  paths: { all: \"~/.android/avd/*.avd\" }\n");
+    let report = run(&sb);
+    let entry = unscannable(&report, "t.emptyglob").unwrap();
+    assert_eq!(entry.reason, "absent");
+    assert_eq!(entry.path_patterns, ["~/.android/avd/*.avd"]);
+}
+
+#[test]
+fn a_failing_pattern_outranks_an_empty_one() {
+    use std::os::unix::fs::PermissionsExt;
+    let sb = sandbox();
+    sb.write_home("rank-empty/.keep", 0);
+    sb.write_home("rank-locked/inner/f", 1);
+    let locked = sb.home_path("rank-locked");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    sb.rules("- id: t.rank\n  tier: green\n  desc: r\n  paths: { all: [\"~/rank-empty/*\", \"~/rank-locked/*\"] }\n");
+    let report = run(&sb);
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(unscannable(&report, "t.rank").unwrap().reason, "no_access");
+}

@@ -26,6 +26,17 @@ afterAll(async () => {
 });
 
 describe("unscannable tracking", () => {
+  test("a glob that matches nothing in an existing folder is absent, not an error", async () => {
+    const empty = join(sandbox, "empty-avd");
+    await mkdir(empty, { recursive: true });
+    const pattern = join(empty, "*.avd");
+    await writeRules(`- id: test.emptyglob\n  tier: green\n  desc: empty glob\n  paths: { all: ${JSON.stringify(pattern)} }\n`);
+    const report = await scan({ roots: [sandbox] });
+    const u = report.unscannable.find((r) => r.ruleId === "test.emptyglob");
+    expect(u?.reason).toBe("absent");
+    expect(u?.pathPatterns).toEqual([pattern]);
+  });
+
   test("absent path yields reason absent", async () => {
     const missing = join(sandbox, "missing-cache");
     await writeRules(
@@ -37,6 +48,21 @@ describe("unscannable tracking", () => {
     expect(u?.reason).toBe("absent");
     expect(u?.pathPatterns).toContain(missing);
     expect(report.unscannableSummary.absent).toBeGreaterThanOrEqual(1);
+  });
+
+  test.skipIf(process.platform === "win32")("a failing pattern outranks an empty one", async () => {
+    const empty = join(sandbox, "rank-empty");
+    const locked = join(sandbox, "rank-locked");
+    await mkdir(empty, { recursive: true });
+    await mkdir(join(locked, "inner"), { recursive: true });
+    await chmod(locked, 0o000);
+    try {
+      await writeRules(`- id: test.rank\n  tier: green\n  desc: rank\n  paths: { all: [${JSON.stringify(join(empty, "*"))}, ${JSON.stringify(join(locked, "*"))}] }\n`);
+      const report = await scan({ roots: [sandbox] });
+      expect(report.unscannable.find((r) => r.ruleId === "test.rank")?.reason).toBe("no_access");
+    } finally {
+      await chmod(locked, 0o755);
+    }
   });
 
   test.skipIf(process.platform === "win32")("unreadable path yields reason no_access", async () => {
