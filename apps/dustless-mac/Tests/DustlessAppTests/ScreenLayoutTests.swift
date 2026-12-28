@@ -11,6 +11,7 @@ struct ScreenLayoutTests {
 
     static let fixedGeometry = [
         "cleanup-list",
+        "cleanup-groups",
         "storage-list",
         "memory",
         "unscannable",

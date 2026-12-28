@@ -467,6 +467,37 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     );
   });
 
+  test("the cleanup list moves and selects from the keyboard", async () => {
+    await withApp(
+      "cleanup-keyboard",
+      {},
+      async (app) => {
+        await app.click("sidebar.module.cleanup");
+        await app.find("cleanup.list", 30_000);
+        const read = async () => String((await app.find("cleanup.selected")).value ?? "");
+        const before = await read();
+        await app.click("cleanup.list");
+        await app.pressKey("down");
+        await app.pressKey("space");
+        let after = before;
+        for (let tries = 0; tries < 40 && after === before; tries += 1) {
+          await Bun.sleep(100);
+          after = await read();
+        }
+        expect(after).not.toBe(before);
+        await app.pressKey("space");
+        let restored = after;
+        for (let tries = 0; tries < 40 && restored !== before; tries += 1) {
+          await Bun.sleep(100);
+          restored = await read();
+        }
+        expect(restored).toBe(before);
+        await app.screenshot("cleanup-keyboard");
+      },
+      seedCleanup,
+    );
+  });
+
   test("captures the acceptance screens from the running app", async () => {
     const capture = async (app: UiApp, name: string) => {
       try {

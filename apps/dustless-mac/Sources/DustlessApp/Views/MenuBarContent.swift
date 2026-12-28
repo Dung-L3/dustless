@@ -294,11 +294,14 @@ struct MenuBarContent: View {
             Task { await store.rescan() }
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.Palette.textPrimary)
                 .frame(width: 34, height: 34)
-                .contentShape(.rect)
+                .background(Theme.Palette.raised, in: .circle)
+                .overlay { Circle().stroke(Theme.Palette.hairline, lineWidth: 1) }
+                .contentShape(.circle)
         }
-        .buttonStyle(SecondaryButtonStyle())
+        .buttonStyle(.plain)
         .disabled(store.isBusy)
         .help(settings.t("rescanHelp"))
         .accessibilityLabel(settings.t("rescan"))
@@ -454,7 +457,8 @@ private struct ModuleTile: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, PanelStyle.Space.s)
-            .background(hovered ? Theme.Palette.hover : PanelStyle.rowFill, in: .rect(cornerRadius: Theme.Radius.control))
+            .background(Theme.Palette.hover.opacity(hovered ? 1 : 0.55), in: .rect(cornerRadius: Theme.Radius.control))
+            .overlay { RoundedRectangle(cornerRadius: Theme.Radius.control).stroke(Theme.Palette.hairline, lineWidth: 1) }
             .overlay(alignment: .topTrailing) {
                 if let badge {
                     Text(badge)

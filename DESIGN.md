@@ -74,7 +74,7 @@ Metrics use rounded, monospaced digits. All byte values use one byte formatter.
 
 ### Motion
 
-Native SwiftUI only. GSAP is not applicable to a native SwiftUI window; see `DESIGN-DECISIONS.md`.
+Native SwiftUI first, plus the Pow library for a few one-shot effects (issue #154). GSAP is not applicable to a native SwiftUI window; see `DESIGN-DECISIONS.md` 1 and 16.
 
 | Token | Duration | Curve |
 |---|---|---|
@@ -88,7 +88,8 @@ Native SwiftUI only. GSAP is not applicable to a native SwiftUI window; see `DES
 - Animate transform and opacity; never width/height or layout-triggering properties for entrance.
 - A list that is filtering must not animate each pass; only first appearance and explicit add/remove.
 - No continuous ambient animation. No looping glow.
-- Numeric values update without a fake count-up; a subtle opacity/scale acknowledgement is enough.
+- Numeric values update without a fake count-up: a digit transition (`numericText`) goes straight from the old measured value to the new one.
+- Celebration is one-shot and earned: a short sparkle burst only when a cleanup actually deleted bytes.
 
 ## Screen rules
 
