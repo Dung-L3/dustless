@@ -51,3 +51,11 @@ macOS does not expose whether a TCC prompt is visible to the app. After five sec
 ## 13. Process actions state what they can prove
 
 A protected process has no Stop/Force Stop control. A Stop result means the signal was accepted, not that the process exited; the list refresh is the proof. A Quit result is only success after the exact bundle-path instances disappear; a still-open app shows a warning instead of a checkmark. Force Stop remains a secondary, explicitly labelled action.
+
+## 14. On/off is a switch, not a button
+
+The AirDrop (AWDL) control in the Network panel and the menu bar popover is a switch, because it changes a persistent state rather than running a command once. The switch is 36×20 pt with a 16 pt knob, uses the accent for on and the hairline tone for off, and keeps the same Toggle accessibility role and identifiers as before. The new "Follow the power source" row uses the same switch and states the rule (battery: off, power: on) instead of claiming a result the app has not measured. One-time permission actions stay buttons: they are setup, not state.
+
+## 15. VM mode is one switch in the popover and Settings
+
+The VM mode control is the same 36×20 `DustlessSwitch` in the menu bar popover and the same `Toggle` with the switch style in Settings, because it changes a persistent host state rather than running a one-shot command. The row appears only on a Mac with a battery: Low Power Mode has no meaning on a desktop. Its caption reports the measured facts — the current power source and whether Low Power Mode on battery is on, off or unreadable — instead of restating the switch label. Turning it on without the scoped power permission raises the one-time setup dialog; the permission itself stays a button in Settings. The switch never starts or stops the VM, and Reduce Motion removes the knob spring through `DustlessSwitchTrack`. The popover keeps one primary action per screen (decision 8) by making this row a plain switch row with no filled button.

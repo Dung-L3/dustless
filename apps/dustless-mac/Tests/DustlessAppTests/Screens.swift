@@ -265,6 +265,7 @@ enum Screens {
                         router: AppRouter(),
                         net: NetControl(),
                         awdl: AwdlControl(),
+                        power: PowerControl.shared,
                         onOpenWindow: {}
                     )
                     .environmentObject(settings)
