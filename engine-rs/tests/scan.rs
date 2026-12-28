@@ -18,7 +18,6 @@ fn unscannable<'a>(report: &'a ScanReport, rule: &str) -> Option<&'a Unscannable
 }
 
 #[test]
-// Fixture sizes are multiples of 4 KiB because findings count allocated blocks (DECISIONS 214).
 fn reports_byte_totals_newest_mtime_and_a_fresh_downgrade() {
     let sb = sandbox();
     sb.write_home(".npm/_npx/a/p.js", 12_288);

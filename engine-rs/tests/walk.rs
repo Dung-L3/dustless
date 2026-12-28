@@ -5,7 +5,6 @@ use std::ffi::CString;
 use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 
-// The walker counts allocated blocks (DECISIONS 214), so expectations come from the files' own st_blocks.
 fn on_disk(path: &str) -> u64 {
     fs::symlink_metadata(path).unwrap().blocks() * 512
 }

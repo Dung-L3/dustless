@@ -204,10 +204,6 @@ pub fn js_fixed(value: f64, digits: usize) -> String {
     format!("{value:.digits$}")
 }
 
-/// Bytes the file occupies on disk: `st_blocks` in 512-byte units, which is what deleting it frees
-/// (sparse and APFS-compressed files are smaller than their length, small files round up to a block).
-/// Windows has no block count, and a symlink keeps its length because APFS stores short targets
-/// inline with zero blocks.
 pub fn disk_bytes(meta: &Metadata) -> u64 {
     #[cfg(unix)]
     {

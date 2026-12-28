@@ -71,7 +71,6 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
     let mut ordered = results.into_inner().unwrap_or_else(|p| p.into_inner());
     ordered.sort_by_key(|(index, _)| *index);
     let mut found: Vec<Finding> = ordered.into_iter().map(|(_, finding)| finding).collect();
-    // equal sizes are common once bytes are whole blocks; order them by path so the report is deterministic
     found.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     let totals = tally(&found);
     let mut unscannable: Vec<UnscannableRule> = Vec::new();
