@@ -14,8 +14,6 @@ const DAY = 86_400_000;
 type Candidate = { rule: Rule; path: string };
 type Tree = { bytes: number; mtime: number; atime: number };
 
-// files of the build systems whose output folder is `build`; a `build` folder without one next to it is
-// source (GN, Bazel, a tool's own code), not output, and is never offered (DECISIONS 216)
 const BUILD_MARKERS = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json", "CMakeLists.txt", "pyproject.toml", "setup.py"];
 
 export function isBuildOutput(path: string): boolean {

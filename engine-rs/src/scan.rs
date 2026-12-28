@@ -11,8 +11,6 @@ use std::fs;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-// files of the build systems whose output folder is `build`; a `build` folder without one next to it is
-// source (GN, Bazel, a tool's own code), not output, and is never offered (DECISIONS 216)
 const BUILD_MARKERS: [&str; 9] = [
     "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json",
     "CMakeLists.txt", "pyproject.toml", "setup.py",
