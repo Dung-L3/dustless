@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Sizes are now the space a file takes on disk.** Cleanup findings, the freed total, application sizes and Large files report allocated blocks instead of file length, so a sparse VM image or a compressed cache shows what deleting it actually frees, and a folder of many small files is no longer under-reported. Findings of equal size are listed by path, so the order is the same on every scan.
+
 **Secrets under your home folder are now on the red list.** `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.docker`, `~/.netrc`, `~/.password-store`, `~/.config/gcloud`, `~/.config/gh`, `~/Library/Accounts`, `~/Library/Cookies`, `~/Library/Safari` and Apple group containers (Notes and others) can never be deleted, whatever a rule or a selection says. The existing red list is unchanged; this only adds protection.
 
 **The macOS app now runs the Rust engine.** `bun run build` on macOS builds `engine-rs` with `cargo` and writes it to `dist/dustless`, so `bundle:mac`, the DMG and the release artifacts for macOS (arm64 and x64) carry a 1.3 MB engine instead of the 63 MB Bun binary; Linux and Windows still ship the Bun binary. `DUSTLESS_ENGINE_IMPL=bun` builds the Bun binary on macOS. CI gained an `engine-rs` job that runs the Rust tests and the parity check against the TypeScript engine.

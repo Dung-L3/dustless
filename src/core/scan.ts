@@ -5,7 +5,7 @@ import { SCHEMA_VERSION } from "../types.ts";
 import { isProtectedPath, isRedReal, matchesBasename, pathsForRule, patternsVerdict, platform, resolvePattern } from "./paths.ts";
 import { loadRules } from "./rules.ts";
 import { verify } from "./verify/index.ts";
-import { freeSpace } from "./space.ts";
+import { diskBytes, freeSpace } from "./space.ts";
 
 const WALKS = 8;
 const DAY = 86_400_000;
@@ -32,7 +32,8 @@ export async function scan(opts: { roots?: string[]; minBytes?: number } = {}): 
     const finding = await inspect(rule, path);
     if (finding && finding.bytes >= (opts.minBytes ?? 0)) found.push(finding);
   });
-  found.sort((a, b) => b.bytes - a.bytes);
+  // equal sizes are common once bytes are whole blocks; order them by path so the report is deterministic
+  found.sort((a, b) => b.bytes - a.bytes || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const totals = tally(found);
   const unscannable: UnscannableRule[] = [];
   for (const [ruleId, data] of unscannableMap) {
@@ -181,9 +182,9 @@ async function walk(root: string): Promise<Tree> {
   const rootMeta = await lstat(root).catch(() => null);
   if (!rootMeta) return { bytes: 0, mtime: 0, atime: 0 };
   const tree: Tree = { bytes: 0, mtime: rootMeta.mtimeMs, atime: rootMeta.atimeMs };
-  if (rootMeta.isSymbolicLink()) return { bytes: rootMeta.size, mtime: rootMeta.mtimeMs, atime: rootMeta.atimeMs };
+  if (rootMeta.isSymbolicLink()) return { bytes: diskBytes(rootMeta), mtime: rootMeta.mtimeMs, atime: rootMeta.atimeMs };
   if (rootMeta.isFile()) {
-    tree.bytes = rootMeta.size;
+    tree.bytes = diskBytes(rootMeta);
     return tree;
   }
   const traced = new Set<string>();
@@ -207,7 +208,7 @@ async function walk(root: string): Promise<Tree> {
         if (traced.has(identity)) continue;
         traced.add(identity);
       }
-      tree.bytes += meta.size;
+      tree.bytes += diskBytes(meta);
       if (meta.mtimeMs > tree.mtime) tree.mtime = meta.mtimeMs;
       if (meta.atimeMs > tree.atime) tree.atime = meta.atimeMs;
     }

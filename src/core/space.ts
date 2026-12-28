@@ -10,6 +10,12 @@ export type MeasuredPath = { path: string; bytes: number };
 
 export type TreeUsage = { bytes: number; mtime: number };
 
+// Bytes the file occupies on disk (st_blocks × 512), which is what deleting it frees. Windows has no block
+// count, and a symlink keeps its length because APFS stores short targets inline with zero blocks.
+export function diskBytes(meta: { size: number; blocks: number; isSymbolicLink(): boolean }): number {
+  return process.platform === "win32" || meta.isSymbolicLink() ? meta.size : meta.blocks * 512;
+}
+
 export async function freeSpace(path: string = HOME): Promise<number> {
   const fromStatfs = await statfsBytes(path);
   if (fromStatfs !== null) return fromStatfs;
@@ -28,7 +34,7 @@ export async function diskUsage(path: string): Promise<{ bytes: number; mtime: n
 export async function treeUsage(path: string): Promise<TreeUsage | null> {
   const root = await lstat(path).catch(() => null);
   if (!root) return null;
-  let bytes = root.isFile() ? root.size : 0;
+  let bytes = root.isFile() ? diskBytes(root) : 0;
   let mtime = root.mtimeMs;
   if (!root.isDirectory()) return { bytes, mtime };
   const traced = new Set<string>();
@@ -52,7 +58,7 @@ export async function treeUsage(path: string): Promise<TreeUsage | null> {
         if (traced.has(identity)) continue;
         traced.add(identity);
       }
-      bytes += meta.size;
+      bytes += diskBytes(meta);
       if (meta.mtimeMs > mtime) mtime = meta.mtimeMs;
     }
   }

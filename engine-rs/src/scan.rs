@@ -3,7 +3,7 @@ use crate::pattern::{MAX_ENTRIES, matches_basename, patterns_verdict, paths_for_
 use crate::rules::load_rules;
 use crate::space::free_space;
 use crate::types::*;
-use crate::util::{Ctx, PLATFORM, SEP, atime_ms, mtime_ms, now_ms, resolve};
+use crate::util::{Ctx, PLATFORM, SEP, atime_ms, disk_bytes, mtime_ms, now_ms, resolve};
 use crate::verify::verify;
 use crate::walk::{Tree, walk_dir};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -71,7 +71,8 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
     let mut ordered = results.into_inner().unwrap_or_else(|p| p.into_inner());
     ordered.sort_by_key(|(index, _)| *index);
     let mut found: Vec<Finding> = ordered.into_iter().map(|(_, finding)| finding).collect();
-    found.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    // equal sizes are common once bytes are whole blocks; order them by path so the report is deterministic
+    found.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     let totals = tally(&found);
     let mut unscannable: Vec<UnscannableRule> = Vec::new();
     for (rule_id, data) in &unscannable_map {
@@ -232,7 +233,7 @@ fn inspect(ctx: &Ctx, rule: &Rule, path: &str) -> Option<Finding> {
 fn walk(root: &str) -> Tree {
     let Ok(meta) = fs::symlink_metadata(root) else { return Tree { bytes: 0, mtime: 0.0, atime: 0.0 } };
     if meta.file_type().is_symlink() || meta.is_file() {
-        return Tree { bytes: meta.len(), mtime: mtime_ms(&meta), atime: atime_ms(&meta) };
+        return Tree { bytes: disk_bytes(&meta), mtime: mtime_ms(&meta), atime: atime_ms(&meta) };
     }
     walk_dir(root, mtime_ms(&meta), atime_ms(&meta))
 }

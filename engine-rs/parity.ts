@@ -432,12 +432,14 @@ apps(
 
 large("largefiles --json", ["--json"]);
 large("largefiles human", []);
+large("largefiles --min-size 200KiB --json", ["--json", "--min-size", "200KiB"]);
+large("largefiles --min-size 200KiB human", ["--min-size", "200KiB"]);
 large("largefiles --min-size 1b --json", ["--json", "--min-size", "1b"]);
-large("largefiles --min-size 1mb", ["--min-size", "1mb"]);
-large("largefiles --min-size 300MiB", ["--json", "--min-size", "300MiB"]);
+large("largefiles --min-size 100kb", ["--min-size", "100kb"]);
+large("largefiles --min-size 300KiB", ["--json", "--min-size", "300KiB"]);
 large("largefiles --min-size 1.5gb (empty human)", ["--min-size", "1.5gb"]);
 large("largefiles --min-size 0 --limit 3", ["--json", "--min-size", "0", "--limit", "3"]);
-large("largefiles --limit bad is ignored", ["--json", "--min-size", "1mb", "--limit", "abc"]);
+large("largefiles --limit bad is ignored", ["--json", "--min-size", "100kb", "--limit", "abc"]);
 large("largefiles --limit 0 is ignored", ["--json", "--min-size", "1mb", "--limit", "0"]);
 large("largefiles --min-size nonsense --json", ["--json", "--min-size", "twenty"]);
 large("largefiles --min-size nonsense", ["--min-size", "twenty"]);

@@ -164,12 +164,13 @@ describe("scan", () => {
     await mkdir(join(fixture, "aged"), { recursive: true });
     await mkdir(join(outside, "cache"), { recursive: true });
     await mkdir(exact, { recursive: true });
-    await writeFile(join(fixture, "cache", "big.bin"), Buffer.alloc(4096, 7));
-    await writeFile(join(fixture, "cache", "small.bin"), Buffer.alloc(10, 1));
-    await writeFile(join(fixture, "cache", "fresh", "new.bin"), Buffer.alloc(1000, 2));
+    await writeFile(join(fixture, "cache", "big.bin"), Buffer.alloc(8192, 7));
+    // multiples of 4 KiB: findings count allocated blocks (DECISIONS 214); tiny stays below one block
+    await writeFile(join(fixture, "cache", "small.bin"), Buffer.alloc(4096, 1));
+    await writeFile(join(fixture, "cache", "fresh", "new.bin"), Buffer.alloc(4096, 2));
     await writeFile(join(fixture, "red", "Keychains", "secret.bin"), Buffer.alloc(5000, 3));
     await writeFile(join(fixture, "tiny", "one.bin"), Buffer.alloc(10, 4));
-    await writeFile(join(fixture, "aged", "old.bin"), Buffer.alloc(2048, 5));
+    await writeFile(join(fixture, "aged", "old.bin"), Buffer.alloc(8192, 5));
     await writeFile(join(outside, "cache", "other.bin"), Buffer.alloc(2048, 6));
     await writeFile(join(exact, "root.bin"), Buffer.alloc(1024, 8));
     const old = new Date(Date.now() - 90 * 86_400_000);
@@ -194,7 +195,7 @@ describe("scan", () => {
     expect(report.freeBefore).toBeGreaterThan(0);
 
     const hit = report.findings.find((f) => f.ruleId === "test.cache");
-    expect(hit?.bytes).toBe(4096 + 10 + 1000);
+    expect(hit?.bytes).toBe(8192 + 4096 + 4096);
     expect(hit?.tier).toBe("yellow");
     expect(hit?.ageDays).toBeLessThan(1);
     expect(hit?.note?.[0]?.code).toBe("min_age");
@@ -205,7 +206,7 @@ describe("scan", () => {
 
   test("ageDays comes from the newest mtime in the tree", async () => {
     const aged = (await scan({ roots: [fixture] })).findings.find((f) => f.ruleId === "test.aged");
-    expect(aged?.bytes).toBe(2048);
+    expect(aged?.bytes).toBe(8192);
     expect(aged?.ageDays).toBeGreaterThan(85);
     expect(aged?.ageDays).toBeLessThan(95);
     expect(aged?.tier).toBe("green");
@@ -219,10 +220,10 @@ describe("scan", () => {
   });
 
   test("minBytes filters small findings", async () => {
-    const report = await scan({ roots: [fixture], minBytes: 1000 });
+    const report = await scan({ roots: [fixture], minBytes: 8192 });
     expect(report.findings.some((f) => f.ruleId === "test.tiny")).toBe(false);
     expect(report.findings.some((f) => f.ruleId === "test.cache")).toBe(true);
-    expect(report.findings.every((f) => f.bytes >= 1000)).toBe(true);
+    expect(report.findings.every((f) => f.bytes >= 8192)).toBe(true);
   });
 
   test("roots match on a path boundary, not a string prefix", async () => {

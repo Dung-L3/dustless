@@ -2,7 +2,7 @@ use crate::collate::locale_compare;
 use crate::guard::{RealGuard, real_guard, refusal_code};
 use crate::types::{Reason, ser_num};
 use crate::uninstall::{Outcome, Report, Status, Summary, move_to_trash, refuse, summarize};
-use crate::util::{Ctx, SEP, join, mtime_ms, resolve};
+use crate::util::{Ctx, SEP, disk_bytes, join, mtime_ms, resolve};
 use serde::Serialize;
 use std::fs;
 use std::sync::{Condvar, Mutex};
@@ -79,8 +79,8 @@ fn visit(shared: &Shared, dir: &str) -> (Vec<String>, Vec<LargeFile>) {
             }
         } else if kind.is_file() {
             if let Ok(meta) = entry.metadata() {
-                if meta.len() >= shared.min_size {
-                    hits.push(LargeFile { path: join(dir, &name), size: meta.len(), mtime: mtime_ms(&meta) });
+                if disk_bytes(&meta) >= shared.min_size {
+                    hits.push(LargeFile { path: join(dir, &name), size: disk_bytes(&meta), mtime: mtime_ms(&meta) });
                 }
             }
         }

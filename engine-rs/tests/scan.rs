@@ -18,24 +18,25 @@ fn unscannable<'a>(report: &'a ScanReport, rule: &str) -> Option<&'a Unscannable
 }
 
 #[test]
+// Fixture sizes are multiples of 4 KiB because findings count allocated blocks (DECISIONS 214).
 fn reports_byte_totals_newest_mtime_and_a_fresh_downgrade() {
     let sb = sandbox();
-    sb.write_home(".npm/_npx/a/p.js", 3_000);
-    sb.write_home(".npm/_npx/b.js", 500);
+    sb.write_home(".npm/_npx/a/p.js", 12_288);
+    sb.write_home(".npm/_npx/b.js", 4_096);
     stamp(&sb.home_path(".npm/_npx"), 10.0);
-    sb.write_home(".gradle/wrapper/dists/x.zip", 4_000);
+    sb.write_home(".gradle/wrapper/dists/x.zip", 4_096);
     stamp(&sb.home_path(".gradle/wrapper/dists"), 20.0);
     let report = run(&sb);
     let npx = only(&report, "npm.npx");
     assert_eq!(npx.len(), 1);
-    assert_eq!((npx[0].bytes, npx[0].tier, npx[0].note.len()), (3_500, Tier::Green, 0));
+    assert_eq!((npx[0].bytes, npx[0].tier, npx[0].note.len()), (16_384, Tier::Green, 0));
     let wrapper = only(&report, "gradle.wrapper");
     assert_eq!(wrapper[0].tier, Tier::Yellow);
     assert_eq!(wrapper[0].note[0].code, "min_age");
     assert_eq!(wrapper[0].note[0].params.as_ref().unwrap()["min"], "90");
     assert_eq!(report.totals.green.count, 1);
     assert_eq!(report.totals.yellow.count, 1);
-    assert_eq!(report.reclaimable, 7_500);
+    assert_eq!(report.reclaimable, 20_480);
     assert_eq!(report.platform, dustless::util::PLATFORM);
     assert_eq!(report.schema_version, 2);
 }
@@ -82,10 +83,10 @@ fn a_path_that_resolves_into_a_red_directory_is_not_counted() {
 fn min_bytes_filters_small_findings() {
     let sb = sandbox();
     sb.write_home(".npm/_npx/a", 100);
-    sb.write_home(".cache/uv/a", 5_000);
+    sb.write_home(".cache/uv/a", 20_480);
     let all = run(&sb);
     assert_eq!(all.findings.len(), 2);
-    let big = scan(&sb.ctx, &ScanOptions { roots: Some(vec![sb.ctx.home.clone()]), min_bytes: 1_000 }).unwrap();
+    let big = scan(&sb.ctx, &ScanOptions { roots: Some(vec![sb.ctx.home.clone()]), min_bytes: 8_192 }).unwrap();
     assert_eq!(big.findings.len(), 1);
     assert_eq!(big.findings[0].rule_id, "uv.cache");
 }
@@ -93,11 +94,11 @@ fn min_bytes_filters_small_findings() {
 #[test]
 fn findings_are_ordered_by_size_descending() {
     let sb = sandbox();
-    sb.write_home(".npm/_npx/a", 100);
-    sb.write_home(".cache/uv/a", 5_000);
-    sb.write_home(".cache/pip/a", 900);
+    sb.write_home(".npm/_npx/a", 4_096);
+    sb.write_home(".cache/uv/a", 20_480);
+    sb.write_home(".cache/pip/a", 8_192);
     let sizes: Vec<u64> = run(&sb).findings.iter().map(|f| f.bytes).collect();
-    assert_eq!(sizes, vec![5_000, 900, 100]);
+    assert_eq!(sizes, vec![20_480, 8_192, 4_096]);
 }
 
 #[test]
@@ -175,12 +176,12 @@ fn the_summary_always_carries_every_reason_key() {
 #[test]
 fn a_hardlinked_file_is_counted_once_per_tree() {
     let sb = sandbox();
-    let first = sb.write_home(".npm/_cacache/content/one", 4_000);
+    let first = sb.write_home(".npm/_cacache/content/one", 8_192);
     std::fs::hard_link(&first, sb.home_path(".npm/_cacache/content/two")).unwrap();
-    sb.write_home(".npm/_cacache/index/e", 1_000);
+    sb.write_home(".npm/_cacache/index/e", 4_096);
     let usage = tree_usage(&sb.home_path(".npm/_cacache")).unwrap();
-    assert_eq!(usage.bytes, 5_000);
-    assert_eq!(only(&run(&sb), "npm.cacache")[0].bytes, 5_000);
+    assert_eq!(usage.bytes, 12_288);
+    assert_eq!(only(&run(&sb), "npm.cacache")[0].bytes, 12_288);
 }
 
 #[test]
@@ -230,8 +231,8 @@ fn the_json_shape_uses_the_camel_case_field_names_the_app_decodes() {
 }
 
 fn parent_and_child(sb: &Sandbox) -> ScanReport {
-    sb.write_home("nest/outer/inner/f", 500);
-    sb.write_home("nest/outer/g", 100);
+    sb.write_home("nest/outer/inner/f", 8_192);
+    sb.write_home("nest/outer/g", 4_096);
     sb.rules(
         "- id: n.parent\n  tier: green\n  desc: p\n  paths: { all: \"~/nest/outer\" }\n- id: n.child\n  tier: green\n  desc: c\n  paths: { all: \"~/nest/outer/inner\" }\n",
     );
@@ -243,7 +244,7 @@ fn a_parent_and_a_child_directory_are_not_counted_twice() {
     let sb = sandbox();
     let report = parent_and_child(&sb);
     assert_eq!(report.findings.len(), 2);
-    assert_eq!(report.reclaimable, 600);
+    assert_eq!(report.reclaimable, 12_288);
     assert_eq!(report.totals.green.count, 2);
 }
 

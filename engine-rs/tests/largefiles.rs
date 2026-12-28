@@ -4,16 +4,18 @@ use common::*;
 use std::fs;
 use std::time::{Duration, UNIX_EPOCH};
 
-const MIB: u64 = 1024 * 1024;
-const FILM: u64 = 300 * MIB;
-const BACKUP: u64 = 260 * MIB;
-const NOTES: u64 = 150 * MIB;
+// KiB, not MiB: largefiles measures allocated blocks, so the fixture is written for real; multiples of
+// 4 KiB keep the allocated size equal to the length. The 200 MiB default is checked on its own.
+const KIB: u64 = 1024;
+const FILM: u64 = 300 * KIB;
+const BACKUP: u64 = 260 * KIB;
+const NOTES: u64 = 150 * KIB;
+const OVER: [&str; 2] = ["--min-size", "200KiB"];
 const PINNED_SECS: u64 = 1_680_674_828;
 
 fn plant(path: &str, bytes: u64) -> String {
     fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
-    let file = fs::File::create(path).unwrap();
-    file.set_len(bytes).unwrap();
+    fs::write(path, vec![0u8; bytes as usize]).unwrap();
     path.to_string()
 }
 
@@ -23,8 +25,8 @@ fn stage(sb: &Sandbox, link: bool) {
     plant(&sb.home_path("Downloads/backup.tar"), BACKUP);
     plant(&sb.home_path("Documents/notes.bin"), NOTES);
     plant(&sb.home_path("Documents/tiny.txt"), 1024);
-    plant(&sb.home_path(".Trash/already-deleted.bin"), 400 * MIB);
-    plant(&sb.home_path("project/.git/objects/pack-0001"), 500 * MIB);
+    plant(&sb.home_path(".Trash/already-deleted.bin"), 400 * KIB);
+    plant(&sb.home_path("project/.git/objects/pack-0001"), 500 * KIB);
     if link {
         std::os::unix::fs::symlink(&film, sb.home_path("Downloads/film-link.mov")).unwrap();
     }
@@ -55,10 +57,12 @@ fn detail_code(report: &serde_json::Value) -> String {
 }
 
 #[test]
-fn listing_shows_only_files_over_the_default_threshold_largest_first() {
+fn listing_shows_only_files_over_the_threshold_largest_first() {
     let sb = sandbox();
     stage(&sb, true);
-    let files = listed(&sb, &[]);
+    assert_eq!(dustless::largefiles::DEFAULT_MIN_SIZE, 200 * 1024 * 1024);
+    assert!(listed(&sb, &[]).is_empty());
+    let files = listed(&sb, &OVER);
     assert_eq!(names(&files), ["film.mov", "backup.tar"]);
     assert_eq!(files.iter().map(|f| f["size"].as_u64().unwrap()).collect::<Vec<_>>(), [FILM, BACKUP]);
     assert!((files[0]["mtime"].as_f64().unwrap() - PINNED_SECS as f64 * 1000.0).abs() < 1000.0);
@@ -81,10 +85,10 @@ fn listing_skips_the_trash_git_internals_and_symlinks() {
 fn min_size_takes_units_or_a_plain_byte_count_and_limit_keeps_the_biggest() {
     let sb = sandbox();
     stage(&sb, false);
-    assert_eq!(names(&listed(&sb, &["--min-size", "1mb"])), ["film.mov", "backup.tar", "notes.bin"]);
-    assert_eq!(names(&listed(&sb, &["--min-size", "300MiB"])), ["film.mov"]);
+    assert_eq!(names(&listed(&sb, &["--min-size", "100kb"])), ["film.mov", "backup.tar", "notes.bin"]);
+    assert_eq!(names(&listed(&sb, &["--min-size", "300KiB"])), ["film.mov"]);
     assert_eq!(names(&listed(&sb, &["--min-size", &FILM.to_string()])), ["film.mov"]);
-    assert_eq!(names(&listed(&sb, &["--min-size", "1mb", "--limit", "2"])), ["film.mov", "backup.tar"]);
+    assert_eq!(names(&listed(&sb, &["--min-size", "100kb", "--limit", "2"])), ["film.mov", "backup.tar"]);
 }
 
 #[test]
@@ -99,10 +103,10 @@ fn an_invalid_min_size_is_rejected_without_walking() {
 fn the_human_listing_names_the_file_its_size_and_its_path() {
     let sb = sandbox();
     stage(&sb, false);
-    let out = sb.cli(&["largefiles"]);
+    let out = sb.cli(&["largefiles", OVER[0], OVER[1]]);
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     assert_eq!(out.status.code(), Some(0));
-    assert!(text.contains("film.mov") && text.contains("300.0 MB") && text.contains("2023-04-05"));
+    assert!(text.contains("film.mov") && text.contains("300.0 KB") && text.contains("2023-04-05"));
     assert!(text.contains(&sb.home_path("Downloads/film.mov")));
 }
 
