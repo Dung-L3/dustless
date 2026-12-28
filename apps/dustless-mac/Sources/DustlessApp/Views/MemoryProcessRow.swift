@@ -131,10 +131,11 @@ struct MemoryProcessRow: View {
                     Text(settings.t("memoryStopAction"))
                         .font(Theme.Font.caption)
                 }
-                .foregroundStyle(Theme.Palette.danger)
+                .foregroundStyle(Theme.Palette.textPrimary)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(Theme.Palette.dangerFill, in: .capsule)
+                .background(Theme.Palette.raised, in: .capsule)
+                .overlay(Capsule().stroke(Theme.Palette.hairline, lineWidth: 1))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

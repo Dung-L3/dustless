@@ -397,7 +397,7 @@ private struct ApplicationRow: View {
                         Text(settings.t("appsUninstall"))
                     }
                 }
-                .buttonStyle(DestructiveButtonStyle())
+                .buttonStyle(SecondaryButtonStyle())
                 .disabled(isWorking || app.isProtected || isSelf)
                 .help(isSelf ? settings.t("appsSelfUninstall") : settings.t("appsUninstall"))
                 .accessibilityHint(isSelf ? settings.t("appsSelfUninstall") : settings.t("appsUninstall"))
