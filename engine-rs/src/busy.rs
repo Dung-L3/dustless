@@ -14,6 +14,10 @@ static TOOL_PATTERNS: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
         ("npx", r"(^|[\s/\\])npx([\s/\\]|$)|npm\s+exec(\s|$)|npm-cli\.js\s+exec(\s|$)"),
         ("pnpm", r"(^|[\s/\\])pnpm(\.[cm]?js)?([\s/\\]|$)"),
         ("yarn", r"(^|[\s/\\])yarn(\.[cm]?js)?([\s/\\]|$)"),
+        ("pod", r"(^|[\s/\\])pod(\s|$)"),
+        ("mvn", r"(^|[\s/\\])mvnw?(\s|$)|org\.codehaus\.plexus\.classworlds"),
+        ("jetbrains", r"\.app/contents/macos/(idea|studio|pycharm|webstorm|goland|clion|rubymine|phpstorm|rider|datagrip|appcode)(\s|$)"),
+        ("vscode", r"visual studio code[^/]*\.app/contents/macos/"),
         ("npm", r"(^|[\s/\\])npm(-cli)?(\.[cm]?js)?([\s/\\]|$)"),
     ]
     .into_iter()
@@ -78,4 +82,23 @@ fn classify(line: &str, csv: bool) -> ProcessEntry {
         name = "npx".to_string();
     }
     ProcessEntry { name, tools }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::classify;
+
+    #[test]
+    fn dev_tool_patterns() {
+        let has = |line: &str, tool: &str| classify(line, false).tools.contains(tool);
+        assert!(has("/usr/local/bin/pod install", "pod"));
+        assert!(!has("/usr/bin/podman ps", "pod"));
+        assert!(has("/opt/homebrew/bin/mvn package", "mvn"));
+        assert!(has("./mvnw -q verify", "mvn"));
+        assert!(has("java -cp x org.codehaus.plexus.classworlds.launcher.Launcher", "mvn"));
+        assert!(has("/Applications/IntelliJ IDEA.app/Contents/MacOS/idea", "jetbrains"));
+        assert!(has("/Applications/Android Studio.app/Contents/MacOS/studio -psn", "jetbrains"));
+        assert!(has("/Applications/Visual Studio Code.app/Contents/MacOS/Electron", "vscode"));
+        assert!(!has("/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper", "vscode"));
+    }
 }
