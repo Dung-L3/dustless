@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**The macOS app now runs the Rust engine.** `bun run build` on macOS builds `engine-rs` with `cargo` and writes it to `dist/dustless`, so `bundle:mac`, the DMG and the release artifacts for macOS (arm64 and x64) carry a 1.3 MB engine instead of the 63 MB Bun binary; Linux and Windows still ship the Bun binary. `DUSTLESS_ENGINE_IMPL=bun` builds the Bun binary on macOS. CI gained an `engine-rs` job that runs the Rust tests and the parity check against the TypeScript engine.
+
 **Dustless no longer offers to uninstall the copy that is running it.** The Applications list marked its own bundle as an ordinary row with an active Uninstall button; confirming it asked Dustless to quit itself before the engine ran, so the app disappeared and nothing was removed. The row now carries a **Current app** badge and the Uninstall control is disabled with an explanation to quit Dustless and delete it from Applications. A new uninstall also clears the previous result card, so a stale success cannot sit next to a new refusal.
 
 **VM mode keeps the Mac awake and turns Low Power Mode off on battery.** The menu bar popover and Settings share one switch; it starts a `ProcessInfo` idle-sleep assertion, disables the battery-only Low Power Mode through a one-time scoped sudoers rule limited to `/usr/bin/pmset -b lowpowermode 0` and `1`, and restores the previous value when switched off, on quit, and on the next launch after a crash. The caption reports the measured power source and Low Power Mode state; the switch never starts or stops the VM, and it asks for the permission instead of prompting while unplugging.

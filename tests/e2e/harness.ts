@@ -16,8 +16,8 @@ export const VERSION = JSON.parse(
 
 export type BuildOutcome = { exitCode: number; rebuilt: boolean };
 
-const BUILD_INPUT_DIRS = ["src"];
-const BUILD_INPUT_FILES = ["package.json", "scripts/build.ts"];
+const BUILD_INPUT_DIRS = ["src", "engine-rs/src"];
+const BUILD_INPUT_FILES = ["package.json", "scripts/build.ts", "engine-rs/Cargo.toml", "engine-rs/Cargo.lock"];
 const LOCK_TIMEOUT_MS = 120_000;
 const LOCK_STALE_MS = 300_000;
 
