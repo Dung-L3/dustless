@@ -22,6 +22,10 @@ const TOOL_PATTERNS: { tool: string; pattern: RegExp }[] = [
   { tool: "npx", pattern: /(^|[\s/\\])npx([\s/\\]|$)|npm\s+exec(\s|$)|npm-cli\.js\s+exec(\s|$)/ },
   { tool: "pnpm", pattern: /(^|[\s/\\])pnpm(\.[cm]?js)?([\s/\\]|$)/ },
   { tool: "yarn", pattern: /(^|[\s/\\])yarn(\.[cm]?js)?([\s/\\]|$)/ },
+  { tool: "pod", pattern: /(^|[\s/\\])pod(\s|$)/ },
+  { tool: "mvn", pattern: /(^|[\s/\\])mvnw?(\s|$)|org\.codehaus\.plexus\.classworlds/ },
+  { tool: "jetbrains", pattern: /\.app\/contents\/macos\/(idea|studio|pycharm|webstorm|goland|clion|rubymine|phpstorm|rider|datagrip|appcode)(\s|$)/ },
+  { tool: "vscode", pattern: /visual studio code[^/]*\.app\/contents\/macos\// },
   { tool: "npm", pattern: /(^|[\s/\\])npm(-cli)?(\.[cm]?js)?([\s/\\]|$)/ },
 ];
 
