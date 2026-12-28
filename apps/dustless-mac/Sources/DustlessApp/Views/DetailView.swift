@@ -9,6 +9,9 @@ struct DetailView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var listOpacity = 1.0
+    @State private var collapsed: Set<String> = []
+    @State private var cursor: String?
+    @FocusState private var listFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,7 +52,7 @@ struct DetailView: View {
 
     private func busyBanner(_ message: L10nText) -> some View {
         HStack(spacing: Theme.Space.s) {
-            ProgressView().controlSize(.small).scaleEffect(0.7)
+            ScanActivityIcon(active: true)
             Text(settings.text(message))
                 .font(Theme.Font.small)
                 .foregroundStyle(Theme.Palette.textSecondary)
@@ -102,7 +105,7 @@ struct DetailView: View {
                 CleanupResultCard(report: apply) { store.showingCleanupResult = false }
                     .padding(.horizontal, Theme.Space.page)
                     .padding(.top, Theme.Space.m)
-                    .transition(.opacity)
+                    .transition(.resultCard(reduceMotion))
             }
 
             HStack(spacing: Theme.Space.s) {
@@ -142,8 +145,9 @@ struct DetailView: View {
             Divider().overlay(Theme.Palette.hairline)
             actionBar
         }
+        .animation(Motion.gated(reduceMotion, Motion.section), value: store.showingCleanupResult)
         .onChange(of: store.scannedAt) { _, _ in
-            fadeInFindings()
+            if !store.showingCleanupResult { fadeInFindings() }
         }
     }
 
@@ -156,26 +160,110 @@ struct DetailView: View {
         } else if filtered.isEmpty && !store.findingsQuery.isEmpty {
             NoMatchesView()
         } else {
-            ScrollView {
-                LazyVStack(spacing: 2) {
-                    if store.tierTab == .locked {
-                        lockedHeader(count: filtered.count)
+            let groups = RuleGroup.make(filtered)
+            let items = CleanupItem.visible(groups, collapsed: collapsed)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        if store.tierTab == .locked {
+                            lockedHeader(count: filtered.count)
+                        }
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            itemView(item)
+                                .id(item.id)
+                                .disabled(store.isBusy)
+                                .staggeredAppear(index)
+                                .transition(.cleanedRow(reduceMotion))
+                        }
                     }
-                    ForEach(Array(filtered.enumerated()), id: \.element.id) { index, finding in
-                        FindingRow(
-                            finding: finding,
-                            isSelected: store.selection.contains(finding.id),
-                            onToggle: { store.toggle(finding) }
-                        )
-                        .disabled(store.isBusy)
-                        .staggeredAppear(index)
-                    }
+                    .padding(.horizontal, Theme.Space.page)
+                    .padding(.vertical, Theme.Space.s)
+                    .animation(Motion.gated(reduceMotion, Motion.section), value: store.scannedAt)
                 }
-                .padding(.horizontal, Theme.Space.page)
-                .padding(.vertical, Theme.Space.s)
+                .scrollIndicators(.automatic)
+                .focusable()
+                .focused($listFocused)
+                .focusEffectDisabled()
+                .help(settings.t("listKeyboardHint"))
+                .onKeyPress(.downArrow) { moveCursor(1, in: items, proxy: proxy) }
+                .onKeyPress(.upArrow) { moveCursor(-1, in: items, proxy: proxy) }
+                .onKeyPress(.space) { activateCursor(in: items) }
+                .onKeyPress(.leftArrow) { setCursorGroup(expanded: false, in: items) }
+                .onKeyPress(.rightArrow) { setCursorGroup(expanded: true, in: items) }
+                .accessibilityIdentifier("cleanup.list")
             }
-            .scrollIndicators(.automatic)
         }
+    }
+
+    @ViewBuilder
+    private func itemView(_ item: CleanupItem) -> some View {
+        switch item {
+        case .group(let group):
+            RuleGroupHeader(
+                group: group,
+                state: GroupSelection.of(group, selection: store.selection),
+                isExpanded: !collapsed.contains(group.ruleId),
+                isCursor: listFocused && cursor == item.id,
+                onToggleSelection: { toggleGroup(group) },
+                onToggleExpanded: { setExpanded(group.ruleId, collapsed.contains(group.ruleId)) }
+            )
+        case .finding(let finding, let nested):
+            FindingRow(
+                finding: finding,
+                isSelected: store.selection.contains(finding.id),
+                onToggle: { store.toggle(finding) },
+                isCursor: listFocused && cursor == item.id,
+                nested: nested
+            )
+            .transition(.disclosure(reduceMotion))
+        }
+    }
+
+    private func toggleGroup(_ group: RuleGroup) {
+        store.setGroup(group.findings, selected: GroupSelection.of(group, selection: store.selection) != .all)
+    }
+
+    private func setExpanded(_ ruleId: String, _ expanded: Bool) {
+        withAnimation(Motion.gated(reduceMotion, Motion.section)) {
+            if expanded {
+                collapsed.remove(ruleId)
+            } else {
+                collapsed.insert(ruleId)
+            }
+        }
+    }
+
+    private func moveCursor(_ step: Int, in items: [CleanupItem], proxy: ScrollViewProxy) -> KeyPress.Result {
+        guard !items.isEmpty else { return .ignored }
+        let current = cursor.flatMap { id in items.firstIndex { $0.id == id } }
+        let next = current.map { min(max($0 + step, 0), items.count - 1) } ?? (step > 0 ? 0 : items.count - 1)
+        cursor = items[next].id
+        withAnimation(Motion.gated(reduceMotion, Motion.micro)) {
+            proxy.scrollTo(items[next].id)
+        }
+        return .handled
+    }
+
+    private func activateCursor(in items: [CleanupItem]) -> KeyPress.Result {
+        guard !store.isBusy, let item = items.first(where: { $0.id == cursor }) else { return .ignored }
+        switch item {
+        case .group(let group): toggleGroup(group)
+        case .finding(let finding, _): store.toggle(finding)
+        }
+        return .handled
+    }
+
+    private func setCursorGroup(expanded: Bool, in items: [CleanupItem]) -> KeyPress.Result {
+        guard let item = items.first(where: { $0.id == cursor }) else { return .ignored }
+        switch item {
+        case .group(let group):
+            setExpanded(group.ruleId, expanded)
+        case .finding(let finding, let nested):
+            guard nested, !expanded else { return .ignored }
+            cursor = "group:\(finding.ruleId)"
+            setExpanded(finding.ruleId, false)
+        }
+        return .handled
     }
 
     private func lockedHeader(count: Int) -> some View {
@@ -227,6 +315,7 @@ struct DetailView: View {
                      : settings.t("selectedNone"))
                     .font(Theme.Font.label)
                     .foregroundStyle(Theme.Palette.textPrimary)
+                    .measuredChange(store.selectedBytes)
                     .accessibilityIdentifier("cleanup.selected")
                 if store.selectedBytes > 0 {
                     Text(settings.t("willDelete"))
