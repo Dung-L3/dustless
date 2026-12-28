@@ -38,7 +38,6 @@ export async function scan(opts: { roots?: string[]; minBytes?: number } = {}): 
   for (const [ruleId, data] of unscannableMap) {
     if (data.hasScannablePath) continue;
     const allReasons = [...data.reasons.entries()].sort(([a], [b]) => a.localeCompare(b));
-    // a real failure outranks "absent": a rule with one missing and one failing pattern reports the failure
     const primaryReason = (allReasons.find(([reason]) => reason !== "absent") ?? allReasons[0])?.[0] ?? "error";
     const allPatterns = new Set<string>();
     for (const patterns of data.reasons.values()) for (const p of patterns) allPatterns.add(p);
@@ -111,7 +110,6 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
           ruleData.hasScannablePath = true;
         }
       } else {
-        // the pattern resolved but matched nothing (an empty cache folder): nothing to scan, not an error
         const set = ruleData.reasons.get("absent") ?? new Set();
         set.add(patterns[index] as string);
         ruleData.reasons.set("absent", set);
