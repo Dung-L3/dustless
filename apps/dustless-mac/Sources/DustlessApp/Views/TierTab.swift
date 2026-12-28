@@ -67,7 +67,7 @@ struct TierPillBar: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: tab.symbolName)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                         Text(settings.tabTitle(tab))
                             .font(Theme.Font.label)
                         Text("\(count)")

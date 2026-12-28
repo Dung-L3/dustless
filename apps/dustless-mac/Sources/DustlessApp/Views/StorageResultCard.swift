@@ -64,7 +64,7 @@ struct StorageResultCard: View {
 
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.subheadline.weight(.bold))
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
@@ -88,7 +88,7 @@ struct StorageResultCard: View {
         let status = settings.t(statusKey(for: outcome.status))
         return HStack(alignment: .top, spacing: PanelStyle.Space.m) {
             Image(systemName: symbol(for: outcome.status))
-                .font(.system(size: 11, weight: .bold))
+                .font(.subheadline.weight(.bold))
                 .foregroundStyle(tint(for: outcome.status))
                 .frame(width: 14)
                 .help(settings.t("outcomeStatus", ["status": status]))

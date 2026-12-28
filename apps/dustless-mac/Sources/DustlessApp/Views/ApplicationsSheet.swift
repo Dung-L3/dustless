@@ -202,7 +202,7 @@ struct ApplicationUninstallSheet: View {
     private var keptNote: some View {
         HStack(alignment: .top, spacing: Theme.Space.s) {
             Image(systemName: "archivebox")
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.Palette.textMuted)
             Text(settings.t("appsRelatedKept"))
                 .font(Theme.Font.caption)

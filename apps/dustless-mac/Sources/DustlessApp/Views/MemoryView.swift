@@ -206,7 +206,7 @@ struct MemoryView: View {
     private func staleBanner(_ error: L10nText) -> some View {
         HStack(alignment: .top, spacing: PanelStyle.Space.s) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.orange)
             EngineErrorMessage(
                 text: error,
@@ -215,7 +215,7 @@ struct MemoryView: View {
             )
             Button(action: { store.dismissMemoryError() }) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.subheadline.weight(.bold))
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
@@ -261,7 +261,7 @@ struct MemoryView: View {
                     }
                 } label: {
                     Image(systemName: open ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.Palette.textMuted)
                         .frame(width: 18, height: 28)
                 }
@@ -340,7 +340,7 @@ struct MemoryView: View {
                     ? "memoryQuitAsked"
                     : (quit == .stillOpen ? "memoryQuitStillOpen" : "memoryQuitFailed")
                 Image(systemName: quit == .quit ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint)
                     .help(settings.t(key, ["name": group.displayName]))
                     .accessibilityLabel(settings.t(key, ["name": group.displayName]))
@@ -356,7 +356,7 @@ struct MemoryView: View {
                             ProgressView().controlSize(.mini).scaleEffect(0.55).frame(width: 12, height: 12)
                         } else {
                             Image(systemName: "rectangle.portrait.and.arrow.right")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                         }
                         Text(settings.t("memoryQuitApp"))
                     }

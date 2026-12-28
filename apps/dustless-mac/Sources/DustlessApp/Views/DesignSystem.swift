@@ -268,7 +268,7 @@ struct StatusPill: View {
         HStack(spacing: 4) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
             } else {
                 Circle()
                     .fill(tone.color)

@@ -63,7 +63,7 @@ struct DetailView: View {
     private func staleBanner(_ error: L10nText) -> some View {
         HStack(alignment: .top, spacing: Theme.Space.s) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(Theme.Palette.warning)
             EngineErrorMessage(
                 text: error,
@@ -72,7 +72,7 @@ struct DetailView: View {
             )
             Button(action: { store.dismissEngineError() }) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.subheadline.weight(.bold))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Theme.Palette.textMuted)

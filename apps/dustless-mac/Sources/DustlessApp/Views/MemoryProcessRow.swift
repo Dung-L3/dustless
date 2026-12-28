@@ -61,7 +61,7 @@ struct MemoryProcessRow: View {
 
             if protected {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.Palette.textMuted)
                     .help(settings.t("memoryProtectedHelp"))
                     .accessibilityLabel(settings.t("memoryProtectedHelp"))
@@ -103,7 +103,7 @@ struct MemoryProcessRow: View {
             .accessibilityIdentifier("memory.action.forceStop.\(proc.pid)")
         } label: {
             Image(systemName: "ellipsis.circle")
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.Palette.textMuted)
         }
         .menuStyle(.borderlessButton)
@@ -126,7 +126,7 @@ struct MemoryProcessRow: View {
                         ProgressView().controlSize(.mini).scaleEffect(0.55).frame(width: 11, height: 11)
                     } else {
                         Image(systemName: "stop.circle.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                     }
                     Text(settings.t("memoryStopAction"))
                         .font(Theme.Font.caption)

@@ -382,7 +382,7 @@ private struct ApplicationRow: View {
                 }
                 Button(action: onToggle) {
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .frame(width: 22, height: 22)
                 }
                 .buttonStyle(.plain)
