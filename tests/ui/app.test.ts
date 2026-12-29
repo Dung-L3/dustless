@@ -607,7 +607,7 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
         await app.find(`cleanup.toggle.${green}`);
         await app.find(`cleanup.toggle.${fail}`);
 
-        await app.typeText("cleanup.search", "green");
+        await app.typeText("cleanup.search", "/gr");
         await app.find(`cleanup.toggle.${green}`);
         await app.waitGone(`cleanup.toggle.${fail}`);
         await app.press("cleanup.selectAll");
@@ -615,7 +615,7 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
         expect(String(one.value ?? "")).toMatch(/^1 item selected\b/);
         expect(await app.exists("cleanup.filter.hidden")).toBe(false);
 
-        await app.typeText("cleanup.search", "fail");
+        await app.typeText("cleanup.search", "/fail");
         await app.find(`cleanup.toggle.${fail}`);
         await app.waitGone(`cleanup.toggle.${green}`);
         const hidden = await app.find("cleanup.filter.hidden");
