@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Memory no longer says an app quit when it did not.** After **Quit**, the row now checks the app's own processes; before, it could report "Asked … to quit" while the app was still open.
+
 Nothing yet.
 
 ## 0.7.0
