@@ -329,6 +329,32 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     });
   });
 
+  test("completes the first-run introduction and does not show it again", async () => {
+    await withApp("onboarding", { onboarding: true }, async (app) => {
+      await app.find("onboarding.page.1");
+      await app.find("onboarding.dots");
+      await app.press("onboarding.next");
+      await app.find("onboarding.page.2");
+      expect(await app.exists("onboarding.tier.green")).toBe(true);
+      expect(await app.exists("onboarding.tier.red")).toBe(true);
+      await app.press("onboarding.back");
+      await app.find("onboarding.page.1");
+      await app.press("onboarding.next");
+      await app.press("onboarding.next");
+      await app.find("onboarding.page.3");
+      expect(await app.exists("onboarding.fda.status")).toBe(true);
+      expect(await app.exists("onboarding.fda.open")).toBe(true);
+      await app.press("onboarding.start");
+      await app.waitGone("onboarding.sheet");
+      expect(["true", "1"]).toContain(plistValue(app.prefs, "dustless.onboardingDone"));
+      await app.find("overview.header");
+      await app.pressMenuItem("Show introduction");
+      await app.find("onboarding.sheet");
+      await app.pressKey("escape");
+      await app.waitGone("onboarding.sheet");
+    });
+  });
+
   test("navigates modules through the sidebar and Go menu", async () => {
     await withApp("navigation", {}, async (app) => {
       await app.pressMenuItem("Storage");

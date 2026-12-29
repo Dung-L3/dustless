@@ -41,6 +41,10 @@ struct DustlessApp: App {
                     .disabled(store.isBusy)
                     .accessibilityIdentifier("menu.scan")
             }
+            CommandGroup(replacing: .help) {
+                Button(settings.t("onboardingShow")) { showOnboarding(settings) }
+                    .accessibilityIdentifier("menu.help.onboarding")
+            }
             CommandMenu(settings.t("goMenu")) {
                 ForEach(Module.allCases) { module in
                     Button(settings.t(module.titleKey)) { router.select(module) }
@@ -132,6 +136,12 @@ enum MenuBarIcon {
         image.accessibilityDescription = "Dustless"
         return image
     }()
+}
+
+@MainActor
+func showOnboarding(_ settings: AppSettings) {
+    settings.showingOnboarding = true
+    openMainWindow()
 }
 
 @MainActor
@@ -281,6 +291,9 @@ struct RootView: View {
                 onCancel: { store.showingConfirmation = false },
                 onConfirm: { Task { await store.clean() } }
             )
+        }
+        .sheet(isPresented: $settings.showingOnboarding) {
+            OnboardingSheet(store: store)
         }
     }
 
