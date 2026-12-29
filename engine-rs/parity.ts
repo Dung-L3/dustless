@@ -173,7 +173,7 @@ function buildTree(home: string, withRules: boolean): void {
 }
 
 function exec(engine: Engine, home: string, args: string[], extraEnv: Record<string, string> = {}, input?: string): Run {
-  const env = { ...process.env, HOME: home, NO_COLOR: "1", ...extraEnv };
+  const env = { ...process.env, HOME: home, NO_COLOR: "1", BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", ...extraEnv };
   delete (env as Record<string, string | undefined>)["XDG_CONFIG_HOME"];
   const cmd = engine === "bun" ? ["bun", [join(REPO, "src/cli.ts"), ...args]] : [RUST, args];
   const out = spawnSync(cmd[0] as string, cmd[1] as string[], { cwd: REPO, env, encoding: "utf8", timeout: 120_000, input });
