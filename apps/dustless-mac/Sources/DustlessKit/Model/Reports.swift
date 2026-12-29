@@ -103,6 +103,8 @@ public struct UnscannableSummary: Codable, Sendable, Hashable {
     public var total: Int {
         absent + noAccess + notSupported + error + red + protected
     }
+
+    public var needsAttention: Int { total - absent }
 }
 
 public struct ScanReport: Codable, Sendable {
@@ -161,10 +163,10 @@ public enum UnscannableText {
     }
 
     public static func bannerParts(report: ScanReport, lang: Lang) -> (count: Int, reasonLabels: [String])? {
-        guard report.unscannableSummary.total > 0 else { return nil }
-        let reasons = reasonsPresent(in: report.unscannableSummary)
-        let labels = reasons.map { reasonLabel($0, lang: lang) }
-        return (report.unscannableSummary.total, labels)
+        let summary = report.unscannableSummary
+        guard summary.needsAttention > 0 else { return nil }
+        let labels = reasonsPresent(in: summary).filter { $0 != .absent }.map { reasonLabel($0, lang: lang) }
+        return (summary.needsAttention, labels)
     }
 }
 

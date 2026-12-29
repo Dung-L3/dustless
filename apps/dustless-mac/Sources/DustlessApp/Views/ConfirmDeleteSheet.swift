@@ -163,6 +163,8 @@ struct CleanupResultCard: View {
     @EnvironmentObject private var settings: AppSettings
 
     @State private var isExpanded = false
+    @State private var landed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: PanelStyle.Space.s) {
@@ -171,6 +173,7 @@ struct CleanupResultCard: View {
             counts
             disclosure
         }
+        .task { landed = true }
         .padding(PanelStyle.Space.m)
         .panelCard(PanelStyle.rowFill)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -195,6 +198,11 @@ struct CleanupResultCard: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: PanelStyle.Space.s) {
+            Image(systemName: report.failed.isEmpty ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(report.failed.isEmpty ? Theme.Palette.accent : Theme.Palette.warning)
+                .symbolEffect(.bounce, value: reduceMotion ? false : landed)
+                .accessibilityHidden(true)
             Text(settings.t("resultTitle"))
                 .font(PanelFont.emphasis(.semibold))
             Spacer(minLength: PanelStyle.Space.s)
@@ -220,6 +228,7 @@ struct CleanupResultCard: View {
                     .font(PanelFont.hero)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .celebrate(on: landed && report.deletedBytes > 0)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(settings.t("freed"))

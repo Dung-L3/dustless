@@ -38,6 +38,20 @@ jobs:
           $BIN rule list --json
           $BIN doctor || true
 
+  engine-rs:
+    name: engine-rs (macos)
+    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Rust tests
+        run: cargo test --release --locked --manifest-path engine-rs/Cargo.toml
+      - name: Rust engine matches the TypeScript engine
+        run: bun engine-rs/parity.ts
+
   lint:
     name: lint
     runs-on: ubuntu-latest

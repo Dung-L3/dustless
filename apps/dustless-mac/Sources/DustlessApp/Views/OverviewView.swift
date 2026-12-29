@@ -7,6 +7,7 @@ struct OverviewView: View {
     let router: AppRouter
 
     @EnvironmentObject private var settings: AppSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         PanelScaffold {
@@ -48,6 +49,7 @@ struct OverviewView: View {
                     Image(systemName: "sparkles")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(Theme.Palette.accent)
+                        .symbolEffect(.bounce, value: reduceMotion ? nil : store.scannedAt)
                     Text(settings.t("reclaimableMetric").uppercased())
                         .font(Theme.Font.micro)
                         .tracking(0.6)
@@ -58,6 +60,7 @@ struct OverviewView: View {
                     .foregroundStyle(Theme.Palette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .measuredChange(store.report?.reclaimable)
                 Text(heroHint)
                     .font(Theme.Font.caption)
                     .foregroundStyle(Theme.Palette.textMuted)

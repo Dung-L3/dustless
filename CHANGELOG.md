@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+**A livelier, faster-to-use Mac app.** Cleanup groups findings by rule with a three-state checkbox per group and animated expand/collapse; the list works from the keyboard (↑↓ move, Space select, ←→ collapse/expand). Screens slide in, numbers change with a digit transition, checkboxes bounce, the scan indicator animates while the engine works, the cleanup result pops in with a one-time sparkle when space was freed, and cleaned rows vanish. The menu bar popover is shorter: modules are a 3 × 2 grid of tiles and Rescan sits beside the main button. Every effect turns into a fade or nothing under Reduce Motion.
+
+**Project cleanup no longer reaches tools or source trees.** A symlink to a file in your home folder made the project rules fail silently; they now scan. Wildcards no longer enter hidden folders, so `node_modules` inside IDE extensions and installed command-line tools are never offered, and a `build` folder is only offered next to a Gradle, Flutter, npm, CMake or Python build file, so source folders named `build` are left alone.
+
+**"Could not be scanned" now means a real problem.** A cache folder that exists but is empty was reported as a scan error; it is now "not on this machine". Rules whose tool is simply not installed no longer count toward the "N rules could not be scanned" banner (they are still listed in Cleanup), and a real failure is no longer hidden behind a missing path in the same rule.
+
+**Sizes are now the space a file takes on disk.** Cleanup findings, the freed total, application sizes and Large files report allocated blocks instead of file length, so a sparse VM image or a compressed cache shows what deleting it actually frees, and a folder of many small files is no longer under-reported. Findings of equal size are listed by path, so the order is the same on every scan.
+
+**Secrets under your home folder are now on the red list.** `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.docker`, `~/.netrc`, `~/.password-store`, `~/.config/gcloud`, `~/.config/gh`, `~/Library/Accounts`, `~/Library/Cookies`, `~/Library/Safari` and Apple group containers (Notes and others) can never be deleted, whatever a rule or a selection says. The existing red list is unchanged; this only adds protection.
+
+**The macOS app now runs the Rust engine.** `bun run build` on macOS builds `engine-rs` with `cargo` and writes it to `dist/dustless`, so `bundle:mac`, the DMG and the release artifacts for macOS (arm64 and x64) carry a 1.3 MB engine instead of the 63 MB Bun binary; Linux and Windows still ship the Bun binary. `DUSTLESS_ENGINE_IMPL=bun` builds the Bun binary on macOS. CI gained an `engine-rs` job that runs the Rust tests and the parity check against the TypeScript engine.
+
 **Interface text is readable and row actions no longer shout.** Fixed 9 to 11 pt fonts now use a semantic text style (11 pt on macOS). Cleanup All and None are bordered buttons, and the per-row Applications Uninstall and Memory Stop buttons are neutral, so red appears only in the confirmation sheets. Memory Stop gained a VoiceOver hint in all three languages.
 
 **Dustless no longer offers to uninstall the copy that is running it.** The Applications list marked its own bundle as an ordinary row with an active Uninstall button; confirming it asked Dustless to quit itself before the engine ran, so the app disappeared and nothing was removed. The row now carries a **Current app** badge and the Uninstall control is disabled with an explanation to quit Dustless and delete it from Applications. A new uninstall also clears the previous result card, so a stale success cannot sit next to a new refusal.

@@ -8,7 +8,7 @@ import type { ApplyReport, Finding, Rule, ScanReport, Tier, TierChoice, TierStat
 import {
   AgentRefusal, assertAgentCanDelete, assertNoUnknownRules, assertNotBlocked,
   assertPathDeletable, assertTierPermitted, assertWithinAgentCap, displayPath,
-  formatBytes, MAX_AGENT_DELETE_BYTES, PERMITTED_TIERS, table,
+  formatBytes, MAX_AGENT_DELETE_BYTES, noteText, PERMITTED_TIERS, table,
 } from "./safety.ts";
 
 export type Core = {
@@ -103,7 +103,7 @@ function summarize(findings: Finding[]): RuleSummary[] {
     .map(([rule_id, found]) => ({
       rule_id, tier: found[0]?.tier ?? "green", bytes: sumOf(found), count: found.length,
       verified: found.every((finding) => finding.verified), blocked: found.some((finding) => finding.blocked),
-      note: found.map((finding) => finding.note).filter(Boolean).join(" | "),
+      note: found.map((finding) => noteText(finding)).filter(Boolean).join(" | "),
       paths: found.slice(0, PATHS_SHOWN).map((finding) => finding.path),
       paths_hidden: Math.max(0, found.length - PATHS_SHOWN),
     }));

@@ -47,7 +47,7 @@ async function inspectToolchains(): Promise<HygieneItem[]> {
   const out: HygieneItem[] = [];
   for (const [id, base] of Object.entries(TOOLCHAIN_ROOTS)) {
     for (const version of await listVersions(base)) {
-      const age = await ageOf(join(base, version));
+      const age = await ageOf(join(expand(base), version));
       out.push({
         id: `${id}:${version}`,
         kind: "toolchain",

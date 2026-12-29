@@ -1,14 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { lstat, mkdir, mkdtemp, readdir, rm, symlink, truncate, utimes, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assertTempRoot, cleanupAll, exec, sandbox, type Sandbox } from "./e2e/harness.ts";
 import type { Reason } from "../src/types.ts";
+import { DEFAULT_MIN_SIZE } from "../src/core/largefiles/index.ts";
 
-const MiB = 1024 * 1024;
-const FILM = 300 * MiB;
-const BACKUP = 260 * MiB;
-const NOTES = 150 * MiB;
+const KiB = 1024;
+const FILM = 300 * KiB;
+const BACKUP = 260 * KiB;
+const NOTES = 150 * KiB;
+const OVER = ["--min-size", "200KiB"];
 const PINNED = new Date("2023-04-05T06:07:08Z");
 
 type LargeFile = { path: string; size: number; mtime: number };
@@ -23,8 +25,7 @@ function dirname(path: string): string {
 
 async function plant(path: string, bytes: number, mtime?: Date): Promise<string> {
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, "");
-  await truncate(path, bytes);
+  await writeFile(path, Buffer.alloc(bytes));
   if (mtime) await utimes(path, mtime, mtime);
   return path;
 }
@@ -35,8 +36,8 @@ async function stage(box: Sandbox, link: boolean): Promise<void> {
   await plant(join(home, "Downloads", "backup.tar"), BACKUP);
   await plant(join(home, "Documents", "notes.bin"), NOTES);
   await plant(join(home, "Documents", "tiny.txt"), 1024);
-  await plant(join(home, ".Trash", "already-deleted.bin"), 400 * MiB);
-  await plant(join(home, "project", ".git", "objects", "pack-0001"), 500 * MiB);
+  await plant(join(home, ".Trash", "already-deleted.bin"), 400 * KiB);
+  await plant(join(home, "project", ".git", "objects", "pack-0001"), 500 * KiB);
   if (link) await symlink(join(home, "Downloads", "film.mov"), join(home, "Downloads", "film-link.mov"));
 }
 
@@ -57,8 +58,13 @@ describe("largefiles listing", () => {
     await stage(box, process.platform !== "win32");
   });
 
-  test("lists only files over the default 200 MiB, largest first", async () => {
-    const files = await list(box);
+  test("the default threshold is 200 MiB, so none of the KiB fixture is listed", async () => {
+    expect(DEFAULT_MIN_SIZE).toBe(200 * 1024 * 1024);
+    expect(await list(box)).toEqual([]);
+  });
+
+  test("lists only files over the threshold, largest first", async () => {
+    const files = await list(box, ...OVER);
     expect(names(files)).toEqual(["film.mov", "backup.tar"]);
     expect(files.map((f) => f.size)).toEqual([FILM, BACKUP]);
   });
@@ -74,8 +80,8 @@ describe("largefiles listing", () => {
   });
 
   test("--min-size takes units or a plain byte count", async () => {
-    expect(names(await list(box, "--min-size", "1mb"))).toEqual(["film.mov", "backup.tar", "notes.bin"]);
-    expect(names(await list(box, "--min-size", "300MiB"))).toEqual(["film.mov"]);
+    expect(names(await list(box, "--min-size", "100kb"))).toEqual(["film.mov", "backup.tar", "notes.bin"]);
+    expect(names(await list(box, "--min-size", "300KiB"))).toEqual(["film.mov"]);
     expect(names(await list(box, "--min-size", String(FILM)))).toEqual(["film.mov"]);
   });
 
@@ -86,20 +92,20 @@ describe("largefiles listing", () => {
   });
 
   test("--limit keeps the biggest N", async () => {
-    const files = await list(box, "--min-size", "1mb", "--limit", "2");
+    const files = await list(box, "--min-size", "100kb", "--limit", "2");
     expect(names(files)).toEqual(["film.mov", "backup.tar"]);
   });
 
   test("reports the modified date", async () => {
-    const [film] = await list(box);
+    const [film] = await list(box, ...OVER);
     expect(Math.abs((film?.mtime ?? 0) - PINNED.getTime())).toBeLessThan(1000);
   });
 
   test("human output names the file, its size and its path", async () => {
-    const run = await box.run(["largefiles"]);
+    const run = await box.run(["largefiles", ...OVER]);
     expect(run.code).toBe(0);
     expect(run.stdout).toContain("film.mov");
-    expect(run.stdout).toContain("300.0 MB");
+    expect(run.stdout).toContain("300.0 KB");
     expect(run.stdout).toContain(join(box.home, "Downloads", "film.mov"));
   });
 

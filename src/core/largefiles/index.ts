@@ -1,6 +1,7 @@
 import { lstat, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { diskBytes } from "../space.ts";
 import { realGuard, refusalCode } from "../paths.ts";
 import { moveToTrash } from "../apps/index.ts";
 import type { Reason } from "../../types.ts";
@@ -64,7 +65,7 @@ async function walk(root: string, minSize: number, found: LargeFile[]): Promise<
     const stats = await Promise.all(files.map((file) => lstat(file).catch(() => null)));
     files.forEach((file, at) => {
       const meta = stats[at];
-      if (meta && meta.size >= minSize) found.push({ path: file, size: meta.size, mtime: meta.mtimeMs });
+      if (meta && diskBytes(meta) >= minSize) found.push({ path: file, size: diskBytes(meta), mtime: meta.mtimeMs });
     });
   };
 

@@ -5,8 +5,11 @@ struct FindingRow: View {
     let finding: Finding
     let isSelected: Bool
     let onToggle: () -> Void
+    var isCursor = false
+    var nested = false
 
     @EnvironmentObject private var settings: AppSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovered = false
 
     private var deletable: Bool { finding.isDeletableByEngine }
@@ -58,6 +61,7 @@ struct FindingRow: View {
         }
         .padding(.vertical, 9)
         .padding(.horizontal, Theme.Space.m)
+        .padding(.leading, nested ? Theme.Space.l : 0)
         .frame(minHeight: Theme.Size.row)
         .background(
             isSelected && deletable ? Theme.Palette.selection : (hovered ? Theme.Palette.hover : Color.clear),
@@ -68,7 +72,11 @@ struct FindingRow: View {
                 .fill(finding.effectiveTier.tint)
                 .frame(width: isSelected && deletable ? 2.5 : 0)
                 .padding(.vertical, 10)
+                .padding(.leading, nested ? Theme.Space.l : 0)
         }
+        .cursorRing(isCursor)
+        .animation(Motion.gated(reduceMotion, Motion.micro), value: hovered)
+        .animation(Motion.gated(reduceMotion, Motion.control), value: isSelected)
         .contentShape(.rect)
         .onHover { hovered = $0 }
         .pathContextMenu(finding.path)
@@ -82,6 +90,8 @@ struct FindingRow: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(isSelected ? Theme.Palette.accent : Theme.Palette.textMuted)
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: reduceMotion ? false : isSelected)
                     .frame(width: 22, height: 22)
             }
             .buttonStyle(.plain)

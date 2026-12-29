@@ -130,7 +130,7 @@ struct PanelStat: View {
                 .font(Theme.Font.number(.semibold, size: 15))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .contentTransition(PanelMotion.content(reduceMotion))
+                .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(PanelMotion.gated(reduceMotion, PanelMotion.glance), value: value)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -226,6 +226,15 @@ final class ScanStore: ObservableObject {
         }
     }
 
+    func setGroup(_ findings: [Finding], selected: Bool) {
+        let ids = findings.filter(\.isDeletableByEngine).map(\.id)
+        if selected {
+            selection.formUnion(ids)
+        } else {
+            selection.subtract(ids)
+        }
+    }
+
     func selectAll(in tab: TierTab) {
         guard let report else { return }
         selection.formUnion(tab.findings(in: report).filter(\.isDeletableByEngine).map(\.id))

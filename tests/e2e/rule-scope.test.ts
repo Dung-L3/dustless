@@ -100,6 +100,7 @@ describe("the shipped project rules", () => {
     await plant(join(box.home, "d2", "d3", "build"), 4 * 1024, 2);
     await plant(join(box.home, "d2", "d3", "d4", "node_modules"), 4 * 1024, 2);
     await plant(join(box.home, "d2", "d3", "d4", "build"), 4 * 1024, 2);
+    for (const dir of [["d1"], ["d2", "d3"], ["d2", "d3", "d4"]]) await writeFile(join(box.home, ...dir, "build.gradle"), "");
   });
 
   afterAll(async () => {
