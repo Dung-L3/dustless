@@ -163,6 +163,7 @@ struct DetailView: View {
             let groups = RuleGroup.make(filtered)
             let items = CleanupItem.visible(groups, collapsed: collapsed)
             ScrollViewReader { proxy in
+                VStack(spacing: 0) {
                 ScrollView {
                     LazyVStack(spacing: 2) {
                         if store.tierTab == .locked {
@@ -181,9 +182,12 @@ struct DetailView: View {
                     .animation(Motion.gated(reduceMotion, Motion.section), value: store.scannedAt)
                 }
                 .scrollIndicators(.automatic)
-                .focusable()
+                }
+                .focusable(interactions: .edit)
                 .focused($listFocused)
                 .focusEffectDisabled()
+                .simultaneousGesture(TapGesture().onEnded { listFocused = true })
+                .onAppear { listFocused = true }
                 .help(settings.t("listKeyboardHint"))
                 .onKeyPress(.downArrow) { moveCursor(1, in: items, proxy: proxy) }
                 .onKeyPress(.upArrow) { moveCursor(-1, in: items, proxy: proxy) }
