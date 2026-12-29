@@ -50,7 +50,7 @@ describe("rules schema", () => {
 
   test("every shipped rule carries a recoveryLabel", async () => {
     const rules = await loadRules();
-    expect(rules).toHaveLength(26);
+    expect(rules).toHaveLength(35);
     expect(rules.every((rule) => rule.recoveryLabel === "download" || rule.recoveryLabel === "rebuild")).toBe(true);
   });
 
