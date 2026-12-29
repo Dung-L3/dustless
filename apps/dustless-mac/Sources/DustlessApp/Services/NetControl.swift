@@ -144,13 +144,6 @@ final class NetControl: ObservableObject {
         FileManager.default.fileExists(atPath: privilegePath)
     }
 
-    func setAirDrop(_ on: Bool) async {
-        if !awdl.privilegeInstalled {
-            guard await awdl.installPrivilege() else { return }
-        }
-        await awdl.setEnabled(on)
-    }
-
     private static let installTool = "/usr/bin/install"
     private static let visudoTool = "/usr/sbin/visudo"
     private static let rmTool = "/bin/rm"

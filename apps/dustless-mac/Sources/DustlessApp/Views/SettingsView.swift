@@ -5,9 +5,11 @@ struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var login: LoginItem
     @ObservedObject var awdl: AwdlControl
+    @ObservedObject var power: PowerControl
 
     @State private var engineVersion: String?
     @State private var pendingPrivilege = false
+    @State private var pendingPowerPrivilege = false
 
     @EnvironmentObject private var localized: AppSettings
 
@@ -92,14 +94,80 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            if power.hasBattery {
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { power.isOn },
+                        set: { requestVMmode($0) }
+                    )) {
+                        Text(settings.t("powerVMModeTitle"))
+                    }
+                    .toggleStyle(.switch)
+                    .tint(Theme.Palette.accent)
+                    .disabled(power.busy)
+                    .help(settings.t("powerVMModeDetail"))
+                    .accessibilityIdentifier("settings.vmMode.toggle")
+
+                    Text(vmStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("settings.vmMode.status")
+
+                    if power.privilegeInstalled {
+                        Label(settings.t("powerPrivilegeInstalled"), systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("settings.vmMode.installed")
+                        Button(settings.t("powerPrivilegeRemove")) {
+                            Task { await power.removePrivilege() }
+                        }
+                        .disabled(power.busy)
+                        .accessibilityIdentifier("settings.vmMode.remove")
+                    } else {
+                        Button(settings.t("powerPrivilegeInstall")) {
+                            pendingPowerPrivilege = true
+                        }
+                        .disabled(power.busy)
+                        .help(settings.t("powerPrivilegeExplain"))
+                        .accessibilityIdentifier("settings.vmMode.install")
+                        Text(settings.t("powerPrivilegeExplain"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if let error = power.error {
+                        Label(settings.text(error), systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("settings.vmMode.error")
+                    }
+                } header: {
+                    Text(settings.t("powerTitle"))
+                } footer: {
+                    Text(settings.t("powerVMModeNote"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             Section {
                 if awdl.privilegeInstalled {
                     Label(settings.t("awdlInstalled"), systemImage: "checkmark.seal.fill")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("settings.awdl.installed")
-                    Button(settings.t("awdlRemove")) { Task { await awdl.removePrivilege() } }
-                        .disabled(awdl.busy)
-                        .accessibilityIdentifier("settings.awdl.remove")
+                    Button(settings.t("awdlRemove")) {
+                        Task {
+                            await awdl.removePrivilege()
+                            if !awdl.privilegeInstalled {
+                                AirDropPowerPolicy.shared.setAuto(false, settings: settings)
+                            }
+                        }
+                    }
+                    .disabled(awdl.busy)
+                    .accessibilityIdentifier("settings.awdl.remove")
                 } else {
                     Button(settings.t("awdlInstall")) { pendingPrivilege = true }
                         .disabled(awdl.busy)
@@ -158,15 +226,45 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .task {
             await awdl.refresh()
+            await power.refresh()
             engineVersion = await EngineVersion.read()
         }
         .awdlPrivilegeConfirm(isPresented: $pendingPrivilege) {
             pendingPrivilege = false
             Task { await awdl.installPrivilege() }
         }
+        .powerPrivilegeConfirm(isPresented: $pendingPowerPrivilege) {
+            pendingPowerPrivilege = false
+            Task {
+                guard await power.installPrivilege() else { return }
+                await power.setVMmode(true)
+            }
+        }
         .frame(width: 500)
         .fixedSize(horizontal: false, vertical: true)
         .tint(Theme.Palette.accent)
+    }
+
+    private var vmStatus: String {
+        let source = settings.t(power.isOnBattery ? "awdlPowerBattery" : "awdlPowerAC")
+        if !power.isOn { return "\(source) · \(settings.t("powerVMModeOff"))" }
+        guard let battery = power.lowPowerModeBattery else {
+            return "\(source) · \(settings.t("powerStatusUnknown"))"
+        }
+        if battery { return "\(source) · \(settings.t("powerLowPowerStillOn"))" }
+        return "\(source) · \(settings.t("powerVMModeOnShort"))"
+    }
+
+    private func requestVMmode(_ on: Bool) {
+        guard on else {
+            Task { await power.setVMmode(false) }
+            return
+        }
+        guard power.privilegeInstalled else {
+            pendingPowerPrivilege = true
+            return
+        }
+        Task { await power.setVMmode(true) }
     }
 
     private var appVersion: String {

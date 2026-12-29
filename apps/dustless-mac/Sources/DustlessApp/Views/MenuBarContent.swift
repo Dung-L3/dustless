@@ -14,6 +14,7 @@ struct MenuBarContent: View {
     @ObservedObject var router: AppRouter
     @ObservedObject var net: NetControl
     @ObservedObject var awdl: AwdlControl
+    @ObservedObject var power: PowerControl
     let onOpenWindow: () -> Void
 
     @EnvironmentObject private var settings: AppSettings
@@ -22,6 +23,8 @@ struct MenuBarContent: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var pendingPrivilege = false
+    @State private var pendingAirDrop: Bool?
+    @State private var pendingPower = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: PanelStyle.Space.m) {
@@ -32,6 +35,10 @@ struct MenuBarContent: View {
             destinations
             Divider()
             airDrop
+            if power.hasBattery {
+                Divider()
+                vmMode
+            }
             Divider()
             footer
         }
@@ -46,11 +53,23 @@ struct MenuBarContent: View {
             dismiss()
         }
         .task { await refreshLive() }
-        .awdlPrivilegeConfirm(isPresented: $pendingPrivilege) {
+        .awdlPrivilegeConfirm(
+            isPresented: $pendingPrivilege,
+            onCancel: { pendingAirDrop = nil }
+        ) {
+            let on = pendingAirDrop ?? !awdl.isOn
+            pendingAirDrop = nil
             pendingPrivilege = false
             Task {
                 guard await awdl.installPrivilege() else { return }
-                await awdl.setEnabled(!awdl.isOn)
+                await awdl.setEnabled(on)
+            }
+        }
+        .powerPrivilegeConfirm(isPresented: $pendingPower) {
+            pendingPower = false
+            Task {
+                guard await power.installPrivilege() else { return }
+                await power.setVMmode(true)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
@@ -372,63 +391,16 @@ struct MenuBarContent: View {
     }
 
     private var airDrop: some View {
-        VStack(alignment: .leading, spacing: PanelStyle.Space.s) {
-            HStack(spacing: PanelStyle.Space.s) {
-                Image(systemName: "airdrop")
-                    .font(.system(size: 12))
-                    .foregroundStyle(awdl.isOn ? Color.blue : Color.secondary)
-                    .frame(width: 18)
-                Text(airDropState)
-                    .font(PanelFont.emphasis())
-                    .lineLimit(1)
-                Spacer(minLength: PanelStyle.Space.s)
-                airDropButton
-            }
-            .help(airDropHelp)
-
-            if let error = awdl.error {
-                EngineErrorMessage(text: error, showsPaths: false)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .help(settings.text(error))
-            }
-        }
-    }
-
-    private var airDropState: String {
-        switch awdl.state {
-        case .on: settings.t("awdlOnShort")
-        case .off: settings.t("awdlOffShort")
-        default: settings.t("awdlUnknown")
-        }
-    }
-
-    private var airDropHelp: String {
-        switch awdl.state {
-        case .on: settings.t("awdlOn")
-        case .off: settings.t("awdlOff")
-        default: settings.t("awdlUnknown")
-        }
-    }
-
-    @ViewBuilder
-    private var airDropButton: some View {
-        if let state = awdl.state, state != .absent {
-            Button(awdl.isOn ? settings.t("awdlTurnOff") : settings.t("awdlTurnOn")) {
-                Task { await toggleAirDrop() }
-            }
-            .controlSize(.small)
-            .disabled(awdl.busy)
-            .help(airDropHelp)
-            .accessibilityIdentifier("menubar.awdl.toggle")
-        }
-    }
-
-    private func toggleAirDrop() async {
-        if !awdl.privilegeInstalled {
+        MenuBarAirDropRow(settings: settings, awdl: awdl) { on in
+            pendingAirDrop = on
             pendingPrivilege = true
-            return
         }
-        await awdl.setEnabled(!awdl.isOn)
+    }
+
+    private var vmMode: some View {
+        VMModeRow(settings: settings, power: power) {
+            pendingPower = true
+        }
     }
 
     private var footer: some View {
