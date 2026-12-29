@@ -209,6 +209,9 @@ Every command below is implemented in `src/cli.ts`.
 | `dustless rule show <id>` | Print one rule as JSON. |
 | `dustless rule add <id> <green\|yellow> <desc> <download\|rebuild> <path> [path…]` | Append a new rule to `~/.config/dustless/rules.yaml` with `paths.all`. `<download\|rebuild>` says what it costs to get the cache back. |
 | `dustless rule validate [file]` | Parse and validate a rules file. Omit the path to validate the merged database. |
+| `dustless ignore add <rule-id> <path>` | Always skip one item. `scan` stops listing it (the report counts them in `ignoredCount`) and `apply` never deletes it, even when named in `--only-file`. The path must be inside `$HOME` and not on the red list; adding the same pair twice changes nothing. Stored in `~/.config/dustless/ignore.json`. |
+| `dustless ignore remove <rule-id> <path>` | Stop skipping an item. Removing an entry that is not there changes nothing. |
+| `dustless ignore list` | Print the skip list with each rule's description. |
 | `dustless doctor` | Platform, home, config dir, rule count, total/free bytes, readability of key paths, Full Disk Access check. |
 | `dustless mcp` | Serve MCP over stdio for an AI agent. See [docs/MCP.md](docs/MCP.md). |
 | `dustless version` | Print `0.7.0`. `dustless help`, and a bare `dustless`, print usage. |

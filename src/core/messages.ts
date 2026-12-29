@@ -11,6 +11,7 @@ const TEMPLATES: Record<ReasonCode, string> = {
   revalidate_age: "bỏ qua: cây cache đã bị chạm sau lúc quét (mới {age} ngày, rule yêu cầu ≥ {min} ngày)",
   revalidate_verify: "bỏ qua: {cause}",
   not_selected: "không được chọn: ngoài danh sách --only-file",
+  ignored: "bỏ qua: nằm trong danh sách bỏ qua của bạn",
   needs_confirmation: "cần xác nhận, chạy lại với --yes",
   declined: "người dùng từ chối",
   missing: "bỏ qua: đường dẫn không còn tồn tại",

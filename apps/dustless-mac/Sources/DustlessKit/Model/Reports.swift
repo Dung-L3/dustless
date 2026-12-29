@@ -117,8 +117,9 @@ public struct ScanReport: Codable, Sendable {
     public let scannedMs: Int
     public let unscannable: [UnscannableRule]
     public let unscannableSummary: UnscannableSummary
+    public let ignoredCount: Int?
 
-    public init(schemaVersion: Int = EngineContract.currentSchemaVersion, findings: [Finding], totals: TierTotals, reclaimable: UInt64, freeBefore: UInt64, platform: String, scannedMs: Int, unscannable: [UnscannableRule], unscannableSummary: UnscannableSummary) {
+    public init(schemaVersion: Int = EngineContract.currentSchemaVersion, findings: [Finding], totals: TierTotals, reclaimable: UInt64, freeBefore: UInt64, platform: String, scannedMs: Int, unscannable: [UnscannableRule], unscannableSummary: UnscannableSummary, ignoredCount: Int? = nil) {
         self.schemaVersion = schemaVersion
         self.findings = findings
         self.totals = totals
@@ -128,6 +129,7 @@ public struct ScanReport: Codable, Sendable {
         self.scannedMs = scannedMs
         self.unscannable = unscannable
         self.unscannableSummary = unscannableSummary
+        self.ignoredCount = ignoredCount
     }
 
     public var deletable: [Finding] {

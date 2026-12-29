@@ -9,6 +9,7 @@ struct DustlessApp: App {
     @StateObject private var settings = AppSettings()
     @StateObject private var awdl = AwdlControl.shared
     @StateObject private var power = PowerControl.shared
+    @StateObject private var ignores = IgnoreControl.shared
     @StateObject private var net = NetControl()
     @StateObject private var router = AppRouter()
 
@@ -26,6 +27,9 @@ struct DustlessApp: App {
                     await power.start()
                     login.refresh()
                     await store.rescan()
+                }
+                .onChange(of: ignores.removals) { _, _ in
+                    Task { await store.rescan() }
                 }
         }
         .defaultSize(width: 1280, height: 800)
@@ -51,7 +55,7 @@ struct DustlessApp: App {
         }
 
         Settings {
-            SettingsView(settings: settings, login: login, awdl: awdl, power: power)
+            SettingsView(settings: settings, login: login, awdl: awdl, power: power, ignores: ignores)
                 .environmentObject(settings)
         }
 

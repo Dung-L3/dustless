@@ -20,6 +20,7 @@ export const HELP = `dustless ${VERSION} — dọn cache máy dev, không xóa m
   dustless apply                xóa GREEN, hỏi từng mục YELLOW
   dustless apply --only-file <selection.json>  chỉ xóa đúng các path trong mảng JSON này
   dustless rule list|show|add|validate
+  dustless ignore add|remove <rule-id> <path> | list  luôn bỏ qua một mục khi quét và xóa
   dustless mcp                 chạy MCP server trên stdio (cho AI agent)
   dustless doctor               chẩn đoán môi trường
   dustless net                  flush DNS cache; --reset-dns v.v. là nâng cao, từng lệnh một
@@ -88,6 +89,7 @@ const COMMAND_FLAGS: Record<string, readonly string[]> = {
   scan: [],
   apply: ["only-file"],
   rule: [],
+  ignore: [],
   doctor: [],
   net: ["advanced", "flush-dns", "reset-dns", "renew-dhcp", "clear-arp", "reset-mtu", "flush-routing", "dry-run", "force", "print-privilege"],
   awdl: ["on", "off", "print-privilege"],

@@ -31,6 +31,7 @@ export type ReasonCode =
   | "revalidate_age"
   | "revalidate_verify"
   | "not_selected"
+  | "ignored"
   | "needs_confirmation"
   | "declined"
   | "missing"
@@ -110,6 +111,7 @@ export type ScanReport = {
   scannedMs: number;
   unscannable: UnscannableRule[];
   unscannableSummary: UnscannableSummary;
+  ignoredCount?: number;
 };
 
 export type ApplyStatus = "deleted" | "skipped" | "failed";

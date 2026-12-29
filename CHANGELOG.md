@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+**Tell Dustless to always skip an item.** In Cleanup, each row has a "…" menu (and a right-click menu) with "Always skip this item": the row disappears at once, the totals follow, and the item is never listed or deleted again, even by a rescan or by `apply` naming it. A quiet line under the tabs says how many items your list skipped and links to Settings, where a new "Skipped items" section lists each one with a Remove button. From the command line: `dustless ignore add|remove <rule-id> <path>` and `dustless ignore list`, all with `--json`; the list lives in `~/.config/dustless/ignore.json`. Only paths inside your home folder and off the red list can be added, a corrupt list stops `scan` and `apply` instead of being ignored, and the scan report gained an `ignoredCount` field (`schemaVersion` stays 2).
 
 ## 0.7.0
 

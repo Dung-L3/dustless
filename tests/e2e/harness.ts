@@ -127,6 +127,7 @@ export type ScanReport = {
   scannedMs: number;
   unscannable: Array<{ ruleId: string; tier: string; desc: string; reason: string; pathPatterns: string[] }>;
   unscannableSummary: Record<string, number>;
+  ignoredCount?: number;
 };
 
 export type Outcome = {

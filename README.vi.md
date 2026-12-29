@@ -193,6 +193,9 @@ Mọi lệnh dưới đây đều được implement trong `src/cli.ts`.
 | `dustless rule show <id>` | In một rule dạng JSON. |
 | `dustless rule add <id> <green\|yellow> <desc> <download\|rebuild> <path> [path…]` | Nối thêm rule mới vào `~/.config/dustless/rules.yaml` với `paths.all`. `<download\|rebuild>` nói giá phải trả lại khi cần cache. |
 | `dustless rule validate [file]` | Parse và validate một file rules. Bỏ trống đường dẫn để validate database đã gộp. |
+| `dustless ignore add <rule-id> <path>` | Luôn bỏ qua một mục. `scan` không liệt kê nó nữa (báo cáo đếm số này ở `ignoredCount`) và `apply` không bao giờ xóa nó, kể cả khi `--only-file` nêu tên. Đường dẫn phải nằm trong `$HOME` và không thuộc danh sách đỏ; thêm lại cùng một cặp thì không đổi gì. Lưu ở `~/.config/dustless/ignore.json`. |
+| `dustless ignore remove <rule-id> <path>` | Ngừng bỏ qua một mục. Gỡ một mục không có trong danh sách thì không đổi gì. |
+| `dustless ignore list` | In danh sách bỏ qua kèm mô tả của từng rule. |
 | `dustless doctor` | Nền tảng, home, thư mục config, số rule, tổng/trống, khả năng đọc các path chính, kiểm tra Full Disk Access. |
 | `dustless mcp` | Phục vụ MCP qua stdio cho AI agent. Xem [docs/MCP.md](docs/MCP.md). |
 | `dustless version` | In `0.7.0`. `dustless help`, và gõ `dustless` trần, in hướng dẫn dùng. |

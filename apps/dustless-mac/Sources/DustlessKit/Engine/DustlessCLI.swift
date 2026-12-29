@@ -177,6 +177,18 @@ public struct DustlessCLI: Sendable {
         return url
     }
 
+    public func ignoreList() async throws -> IgnoreList {
+        try await decode(IgnoreList.self, from: run(["ignore", "list", "--json"]))
+    }
+
+    public func ignoreAdd(ruleId: String, path: String) async throws -> IgnoreChange {
+        try await decode(IgnoreChange.self, from: run(["ignore", "add", ruleId, path, "--json"]))
+    }
+
+    public func ignoreRemove(ruleId: String, path: String) async throws -> IgnoreChange {
+        try await decode(IgnoreChange.self, from: run(["ignore", "remove", ruleId, path, "--json"]))
+    }
+
     public func ram() async throws -> MemoryReport {
         try await decode(MemoryReport.self, from: run(["ram", "--json"]))
     }

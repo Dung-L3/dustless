@@ -191,6 +191,9 @@ macOS 的 TCC 会对所有没有完全磁盘访问权限的进程隐藏某些目
 | `dustless rule show <id>` | 以 JSON 打印单条规则。 |
 | `dustless rule add <id> <green\|yellow> <desc> <download\|rebuild> <path> [path…]` | 以 `paths.all` 向 `~/.config/dustless/rules.yaml` 追加一条新规则。`<download\|rebuild>` 说明重新获取缓存的代价。 |
 | `dustless rule validate [file]` | 解析并校验一个规则文件。省略路径则校验合并后的数据库。 |
+| `dustless ignore add <rule-id> <path>` | 始终跳过一个条目。`scan` 不再列出它（报告在 `ignoredCount` 中计数），`apply` 永远不会删除它，即使 `--only-file` 点名了它。路径必须位于 `$HOME` 内且不在红名单上；重复添加同一组合不会有任何变化。保存在 `~/.config/dustless/ignore.json`。 |
+| `dustless ignore remove <rule-id> <path>` | 不再跳过某个条目。移除一个不存在的条目不会有任何变化。 |
+| `dustless ignore list` | 打印跳过列表及每条规则的描述。 |
 | `dustless doctor` | 平台、主目录、配置目录、规则数量、总容量/剩余容量、关键路径可读性、Full Disk Access 检查。 |
 | `dustless mcp` | 通过 stdio 提供 MCP 服务供 AI agent 使用。见 [docs/MCP.md](docs/MCP.md)。 |
 | `dustless version` | 打印 `0.7.0`。`dustless help` 以及直接运行 `dustless` 都会打印用法。 |

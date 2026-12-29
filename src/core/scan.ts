@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import type { Finding, Reason, Rule, ScanReport, Tier, TierStat, UnscannableReason, UnscannableRule } from "../types.ts";
 import { SCHEMA_VERSION } from "../types.ts";
 import { isProtectedPath, isRedReal, matchesBasename, pathsForRule, patternsVerdict, platform, resolvePattern } from "./paths.ts";
+import { isIgnored, loadIgnores } from "./ignore.ts";
 import { loadRules } from "./rules.ts";
 import { verify } from "./verify/index.ts";
 import { diskBytes, freeSpace } from "./space.ts";
@@ -35,10 +36,14 @@ export async function scan(opts: { roots?: string[]; minBytes?: number } = {}): 
   const started = Date.now();
   const freeBefore = await freeSpace(opts.roots?.[0]);
   const found: Finding[] = [];
+  const ignores = await loadIgnores();
+  let ignoredCount = 0;
   const unscannableMap = new Map<string, { rule: Rule; reasons: Map<UnscannableReason, Set<string>>; hasScannablePath: boolean }>();
   await pool(await candidates(await loadRules(), opts.roots, unscannableMap), WALKS, async ({ rule, path }) => {
     const finding = await inspect(rule, path);
-    if (finding && finding.bytes >= (opts.minBytes ?? 0)) found.push(finding);
+    if (!finding || finding.bytes < (opts.minBytes ?? 0)) return;
+    if (isIgnored(ignores, finding.ruleId, finding.path)) ignoredCount += 1;
+    else found.push(finding);
   });
   found.sort((a, b) => b.bytes - a.bytes || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const totals = tally(found);
@@ -70,6 +75,7 @@ export async function scan(opts: { roots?: string[]; minBytes?: number } = {}): 
     scannedMs: Date.now() - started,
     unscannable,
     unscannableSummary,
+    ignoredCount,
   };
 }
 

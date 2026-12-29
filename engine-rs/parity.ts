@@ -525,6 +525,61 @@ compare("rule add refuses injected id", ["rule", "add", "my.rule\n- id: evil", "
 compare("rule add refuses missing recovery", ["rule", "add", "my.other", "green", "desc", "~/.bad"], false);
 compare("rule add numeric id", ["rule", "add", "123", "green", "numeric id", "download", "~/.numeric"], true);
 
+function seeded(body: (home: string) => string): (home: string) => void {
+  return (home) => {
+    build(home, false);
+    mkdirSync(join(home, ".config/dustless"), { recursive: true });
+    writeFileSync(join(home, ".config/dustless/ignore.json"), body(home));
+  };
+}
+
+const seedList = seeded((home) =>
+  JSON.stringify([
+    { ruleId: "project.node_modules", path: join(home, "work") },
+    { ruleId: "npm.cacache", path: `${join(home, ".npm/_cacache")}/` },
+    { ruleId: "gone.rule", path: join(home, "gone") },
+  ]),
+);
+const seedBroken = seeded(() => "{}");
+const ignoring = (label: string, args: string[], builder = seedList): void => compareWith(label, args, builder);
+
+ignoring("ignore list --json", ["ignore", "list", "--json"]);
+ignoring("ignore list", ["ignore", "list"]);
+compare("ignore list --json (empty)", ["ignore", "list", "--json"], false);
+compare("ignore list (empty)", ["ignore", "list"], false);
+ignoring("ignore list with an argument", ["ignore", "list", "extra", "--json"]);
+ignoring("scan --json with an ignore list", ["scan", "--json"]);
+ignoring("scan human with an ignore list", ["scan"]);
+ignoring("apply --json --yes with an ignore list", ["apply", "--json", "--yes"]);
+compareWith(
+  "apply --only-file naming ignored items",
+  ["apply", "--json", "--yes", "--only-file"],
+  seedList,
+  (home) => [join(home, ".npm/_cacache"), join(home, "work/app1/node_modules"), join(home, ".cache/uv")],
+);
+ignoring("ignore add --json", ["ignore", "add", "npm.npx", "~/.npm/_npx/", "--json"]);
+ignoring("ignore add human", ["ignore", "add", "npm.npx", "~/.npm/_npx"]);
+ignoring("ignore add duplicate --json", ["ignore", "add", "npm.cacache", "~/.npm/_cacache", "--json"]);
+ignoring("ignore add duplicate", ["ignore", "add", "npm.cacache", "<HOME>/.npm/_cacache"]);
+ignoring("ignore add to an empty list", ["ignore", "add", "npm.npx", "<HOME>/.npm/_npx", "--json"], (home) => build(home, false));
+ignoring("ignore add unknown rule --json", ["ignore", "add", "no.such", "~/x", "--json"]);
+ignoring("ignore add unknown rule", ["ignore", "add", "no.such", "~/x"]);
+ignoring("ignore add outside HOME --json", ["ignore", "add", "npm.npx", "/etc", "--json"]);
+ignoring("ignore add HOME itself", ["ignore", "add", "npm.npx", "~"]);
+ignoring("ignore add a red path --json", ["ignore", "add", "npm.npx", "~/Documents/x", "--json"]);
+ignoring("ignore add usage", ["ignore", "add", "npm.npx"]);
+ignoring("ignore add usage --json", ["ignore", "add", "--json"]);
+ignoring("ignore remove --json", ["ignore", "remove", "project.node_modules", "~/work", "--json"]);
+ignoring("ignore remove human", ["ignore", "remove", "npm.cacache", "~/.npm/_cacache"]);
+ignoring("ignore remove stale rule", ["ignore", "remove", "gone.rule", "~/gone", "--json"]);
+ignoring("ignore remove missing --json", ["ignore", "remove", "npm.npx", "~/nothing", "--json"]);
+ignoring("ignore remove missing", ["ignore", "remove", "npm.npx", "~/nothing"]);
+ignoring("ignore bad subcommand", ["ignore", "frobnicate"]);
+ignoring("ignore unknown flag", ["ignore", "list", "--bogus", "--json"]);
+ignoring("scan with a malformed ignore file", ["scan", "--json"], seedBroken);
+ignoring("apply with a malformed ignore file", ["apply", "--json", "--yes"], seedBroken);
+ignoring("ignore list with a malformed ignore file", ["ignore", "list"], seedBroken);
+
 mcp("mcp protocol", [
   { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } },
   { jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999" } },

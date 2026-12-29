@@ -3,6 +3,7 @@ import { runRam } from "./core/ram/index.ts";
 import { serveMcp } from "./mcp/server.ts";
 import { args, errorOut, fail, flag, flushStdout, HELP, unknownFlag, VERSION } from "./cli/context.ts";
 import { runDoctor } from "./cli/doctor.ts";
+import { runIgnore } from "./cli/ignore.ts";
 import { runAwdl, runNet } from "./cli/net.ts";
 import { runPower } from "./cli/power.ts";
 import { runRule } from "./cli/rule.ts";
@@ -24,6 +25,7 @@ async function main(): Promise<number> {
   if (command === "scan") return await runScan();
   if (command === "apply") return await runApply();
   if (command === "rule") return await runRule(rest[0] ?? "", rest.slice(1));
+  if (command === "ignore") return await runIgnore(rest[0] ?? "", rest.slice(1));
   if (command === "doctor") return await runDoctor();
   if (command === "net") return await runNet();
   if (command === "awdl") return await runAwdl();
