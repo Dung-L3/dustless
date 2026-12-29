@@ -594,6 +594,55 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     );
   });
 
+  test("cleanup search narrows the rows, keeps hidden selections visible and clears from the keyboard", async () => {
+    await withApp(
+      "cleanup-search-rows",
+      {},
+      async (app) => {
+        const green = join(app.home, ".dustless-e2e", "green");
+        const fail = join(app.home, ".dustless-e2e", "fail");
+        await app.pressMenuItem("Cleanup");
+        await app.find("cleanup.title");
+        await app.click("cleanup.tier.safe");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.find(`cleanup.toggle.${fail}`);
+
+        await app.typeText("cleanup.search", "green");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.waitGone(`cleanup.toggle.${fail}`);
+        await app.press("cleanup.selectAll");
+        const one = await app.find("cleanup.selected");
+        expect(String(one.value ?? "")).toMatch(/^1 item selected\b/);
+        expect(await app.exists("cleanup.filter.hidden")).toBe(false);
+
+        await app.typeText("cleanup.search", "fail");
+        await app.find(`cleanup.toggle.${fail}`);
+        await app.waitGone(`cleanup.toggle.${green}`);
+        const hidden = await app.find("cleanup.filter.hidden");
+        expect(String(hidden.value ?? "")).toBe("1 selected item is hidden by the filter");
+
+        await app.pressKey("escape");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.find(`cleanup.toggle.${fail}`);
+        await app.waitGone("cleanup.filter.hidden");
+        await app.press("cleanup.review");
+        await app.find("confirm.cancel");
+        await app.press("confirm.cancel");
+        await app.waitGone("confirm.cancel");
+
+        await app.click("cleanup.list");
+        await app.pressKey("/");
+        await app.typeText("cleanup.search", "zzz-no-match");
+        await app.find("cleanup.filter.clear");
+        await app.press("cleanup.filter.clear");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.find(`cleanup.toggle.${fail}`);
+        await app.screenshot("cleanup-search-rows");
+      },
+      seedCleanup,
+    );
+  });
+
   test("cleans safely from the overview after a cancelled review", async () => {
     await withApp(
       "overview-quickclean",

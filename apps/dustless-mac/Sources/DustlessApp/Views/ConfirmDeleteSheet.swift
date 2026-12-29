@@ -275,6 +275,14 @@ struct CleanupResultCard: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("cleanup.result.counts")
 
+            if !report.deleted.isEmpty {
+                Text(settings.t("permanentCleanup"))
+                    .font(PanelFont.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("cleanup.result.permanent")
+            }
+
             if !report.skipped.isEmpty || !report.failed.isEmpty {
                 Text(settings.t("resultPartial"))
                     .font(PanelFont.caption)
