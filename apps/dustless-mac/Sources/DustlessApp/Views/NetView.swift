@@ -182,7 +182,7 @@ struct NetView: View {
         HStack(spacing: PanelStyle.Space.s) {
             if net.awdl.privilegeInstalled {
                 Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .help(settings.t("awdlInstalled"))
                     .accessibilityLabel(settings.t("awdlInstalled"))
@@ -483,7 +483,7 @@ struct NetView: View {
             if let onDismiss {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.subheadline.weight(.bold))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)

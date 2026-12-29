@@ -38,7 +38,7 @@ struct OverviewContent: View {
     private func engineErrorCard(_ error: L10nText) -> some View {
         HStack(alignment: .top, spacing: Theme.Space.s) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(Theme.Palette.warning)
             EngineErrorMessage(
                 text: error,

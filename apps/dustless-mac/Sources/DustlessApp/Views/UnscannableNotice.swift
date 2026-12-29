@@ -54,7 +54,7 @@ struct UnscannableNotice: View {
 
     private var symbol: some View {
         Image(systemName: "info.circle")
-            .font(.system(size: 11))
+            .font(.subheadline)
             .foregroundStyle(.secondary)
     }
 
