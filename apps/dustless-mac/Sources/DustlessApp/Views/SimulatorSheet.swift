@@ -4,13 +4,10 @@ import SwiftUI
 struct SimulatorSheet: View {
     @ObservedObject var control: SimulatorControl
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ZStack {
             if let result = control.result {
                 SimulatorResultView(result: result, onClose: { control.dismiss() })
-                    .transition(.resultCard(reduceMotion))
             } else {
                 SimulatorReviewView(
                     devices: control.report?.devices ?? [],
@@ -21,10 +18,8 @@ struct SimulatorSheet: View {
                     onCancel: { control.dismiss() },
                     onConfirm: { Task { await control.deleteUnavailable() } }
                 )
-                .transition(.opacity)
             }
         }
-        .animation(Motion.gated(reduceMotion, Motion.section), value: control.result != nil)
         .frame(minWidth: 620, idealWidth: 680, minHeight: 440, idealHeight: 540)
         .background(Theme.Palette.surface)
     }
@@ -209,6 +204,7 @@ struct SimulatorResultView: View {
         }
         .task { landed = true }
         .onAppear { AccessibilityNotification.Announcement(announcement).post() }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("simulators.result")
     }
 
@@ -292,8 +288,7 @@ struct SimulatorResultView: View {
                 .accessibilityIdentifier("simulators.result.counts")
             Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(settings.t("freed")) \(ByteFormat.string(result.freedBytes)). \(counts)")
+        .accessibilityElement(children: .contain)
     }
 
     private var list: some View {
