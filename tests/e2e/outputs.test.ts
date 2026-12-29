@@ -254,7 +254,7 @@ describe("12. doctor", () => {
     const run = await box.run(["doctor"]);
     expect(run.code).toBe(0);
     expect(run.stdout).toContain(currentPlatform());
-    expect(run.stdout).toMatch(/rules\s+2\d/);
+    expect(run.stdout).toMatch(/rules\s+3\d/);
     expect(run.stdout).toContain("~/.npm/_cacache");
   });
 

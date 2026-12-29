@@ -5,6 +5,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { Reason } from "../../types.ts";
 import type { AppInfo, ListAppsOptions, RelatedCategory, RelatedItem, RelatedKind, UninstallOptions, UninstallOutcome, UninstallReport } from "./types.ts";
 import { realGuard, refusalCode } from "../paths.ts";
+import { diskBytes } from "../space.ts";
 
 export type DeleteHook = { beforeDelete?: () => void | Promise<void> };
 
@@ -80,8 +81,8 @@ async function exists(path: string): Promise<boolean> {
 
 async function dirSize(path: string): Promise<number> {
   const root = await lstat(path).catch(() => null);
-  if (root?.isSymbolicLink()) return root.size;
-  if (root?.isFile()) return root.size;
+  if (root?.isSymbolicLink()) return diskBytes(root);
+  if (root?.isFile()) return diskBytes(root);
   let total = 0;
   const stack = [resolve(path)];
   while (stack.length) {
@@ -94,7 +95,7 @@ async function dirSize(path: string): Promise<number> {
         if (entry.isDirectory()) {
           stack.push(full);
         } else {
-          total += (await lstat(full)).size;
+          total += diskBytes(await lstat(full));
         }
       }
     } catch {
@@ -163,8 +164,8 @@ export function deriveRelatedPaths(home: string, bundleId: string): string[] {
 async function boundedDirSize(path: string, limit = 20_000): Promise<number | null> {
   const root = await lstat(path).catch(() => null);
   if (!root) return null;
-  if (root.isSymbolicLink()) return root.size;
-  if (root.isFile()) return root.size;
+  if (root.isSymbolicLink()) return diskBytes(root);
+  if (root.isFile()) return diskBytes(root);
   let total = 0;
   let seen = 0;
   const stack = [resolve(path)];
@@ -180,7 +181,7 @@ async function boundedDirSize(path: string, limit = 20_000): Promise<number | nu
         if (entry.isDirectory()) {
           stack.push(full);
         } else {
-          total += (await lstat(full)).size;
+          total += diskBytes(await lstat(full));
         }
       }
     } catch {
@@ -283,7 +284,7 @@ async function measureRelated(home: string, bundleId: string): Promise<RelatedIt
       if (!present) return null;
       const root = await lstat(item.path).catch(() => null);
       if (!root) return null;
-      const bytes = root.isFile() || root.isSymbolicLink() ? root.size : await boundedDirSize(item.path);
+      const bytes = root.isFile() || root.isSymbolicLink() ? diskBytes(root) : await boundedDirSize(item.path);
       return { ...item, bytes };
     }),
   );

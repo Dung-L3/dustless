@@ -103,7 +103,7 @@ Requires Bun 1.3 or newer.
 git clone https://github.com/Dung-L3/dustless
 cd dustless
 bun install
-bun run build          # writes dist/dustless
+bun run build          # writes dist/dustless (Rust engine on macOS: needs cargo)
 ./dist/dustless scan
 ```
 
@@ -254,7 +254,7 @@ Every argument or validation error — an unknown command, a flag with no value,
 
 **Keyboard shortcuts** (`DustlessApp.swift`, `DetailView.swift`) — Cmd-R: rescan; Cmd-1/2/3/4/5: Overview, Cleanup, Storage, Memory, Network; Cmd-,: Settings; Cmd-Return: Review & Delete.
 
-**Build & run** — `bun run build` produces `dist/dustless` (the engine). Then `bun run bundle:mac` assembles `dist/Dustless.app` with the engine embedded at `Contents/Resources/dustless` (`scripts/bundle-macos.ts:7,33-35,51-59`). The script runs `swift build -c release`, copies the binary and engine, writes `Info.plist`, and ad-hoc signs the bundle. Minimum macOS 14.0 (`scripts/bundle-macos.ts`).
+**Build & run** — `bun run build` produces `dist/dustless` (the engine; on macOS this is the Rust engine from `engine-rs/`, built with `cargo`, elsewhere the Bun binary; `DUSTLESS_ENGINE_IMPL=bun` forces the Bun binary). Then `bun run bundle:mac` assembles `dist/Dustless.app` with the engine embedded at `Contents/Resources/dustless` (`scripts/bundle-macos.ts:7,33-35,51-59`). The script runs `swift build -c release`, copies the binary and engine, writes `Info.plist`, and ad-hoc signs the bundle. Minimum macOS 14.0 (`scripts/bundle-macos.ts`).
 
 **Design rationale** — The tier axis (not toolchain category) is the primary navigation because the safety verdict gates the destructive act (R1, `docs/RESEARCH-CLEANER-APPS.md:79-85`). The header shows the scan's total reclaimable bytes; the action bar shows the live *selected* total (R2). Locked items get a full view with the failed verification reason (R3). The confirm sheet shows the deciding reason per item (R5). No pre-selection — fail-closed by design (R4 item 3). Settings off the main nav (R8).
 
@@ -270,7 +270,7 @@ On top of that: RED paths refuse the whole call, BLOCKED findings refuse the who
 
 ## Rules
 
-The bundled database is `src/core/default-rules.yaml`. It ships 26 rules covering Gradle, npm, pnpm, bun, uv, pub-cache, Homebrew, Yarn, pip, Go, Cargo, Brave, Chrome, Firefox, Edge, Puppeteer, Android, Colima, Docker and project `node_modules`/`build` output.
+The bundled database is `src/core/default-rules.yaml`. It ships 35 rules covering Gradle, npm, pnpm, bun, uv, pub-cache, Homebrew, Yarn, pip, Go, Cargo, Brave, Chrome, Firefox, Edge, Puppeteer, Android, Colima, Docker, project `node_modules`/`build` output, and on macOS Xcode (DerivedData, Archives, DeviceSupport), CoreSimulator caches, CocoaPods, Maven, JetBrains, VS Code caches and `~/Library/Logs`.
 
 Put a file at `~/.config/dustless/rules.yaml` (or `$XDG_CONFIG_HOME/dustless/rules.yaml`) and it is merged over the bundle: a rule with a matching `id` **replaces** the bundled one, and any id that is new is **added** (`src/core/rules.ts`). There is no way to remove a bundled rule — replace it with a rule that matches nothing if you want it inert.
 

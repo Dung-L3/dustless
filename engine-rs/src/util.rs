@@ -203,3 +203,18 @@ pub fn exists(path: &str) -> bool {
 pub fn js_fixed(value: f64, digits: usize) -> String {
     format!("{value:.digits$}")
 }
+
+pub fn disk_bytes(meta: &Metadata) -> u64 {
+    #[cfg(unix)]
+    {
+        if meta.file_type().is_symlink() {
+            return meta.len();
+        }
+        use std::os::unix::fs::MetadataExt;
+        meta.blocks() * 512
+    }
+    #[cfg(not(unix))]
+    {
+        meta.len()
+    }
+}

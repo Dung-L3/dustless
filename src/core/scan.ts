@@ -1,17 +1,25 @@
+import { existsSync } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import type { Finding, Reason, Rule, ScanReport, Tier, TierStat, UnscannableReason, UnscannableRule } from "../types.ts";
 import { SCHEMA_VERSION } from "../types.ts";
 import { isProtectedPath, isRedReal, matchesBasename, pathsForRule, patternsVerdict, platform, resolvePattern } from "./paths.ts";
 import { loadRules } from "./rules.ts";
 import { verify } from "./verify/index.ts";
-import { freeSpace } from "./space.ts";
+import { diskBytes, freeSpace } from "./space.ts";
 
 const WALKS = 8;
 const DAY = 86_400_000;
 
 type Candidate = { rule: Rule; path: string };
 type Tree = { bytes: number; mtime: number; atime: number };
+
+const BUILD_MARKERS = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json", "CMakeLists.txt", "pyproject.toml", "setup.py"];
+
+export function isBuildOutput(path: string): boolean {
+  if (basename(path) !== "build") return true;
+  return BUILD_MARKERS.some((marker) => existsSync(join(dirname(path), marker)));
+}
 
 function reasonFromCode(code: string): UnscannableReason {
   if (code === "ENOENT") return "absent";
@@ -32,13 +40,13 @@ export async function scan(opts: { roots?: string[]; minBytes?: number } = {}): 
     const finding = await inspect(rule, path);
     if (finding && finding.bytes >= (opts.minBytes ?? 0)) found.push(finding);
   });
-  found.sort((a, b) => b.bytes - a.bytes);
+  found.sort((a, b) => b.bytes - a.bytes || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const totals = tally(found);
   const unscannable: UnscannableRule[] = [];
   for (const [ruleId, data] of unscannableMap) {
     if (data.hasScannablePath) continue;
     const allReasons = [...data.reasons.entries()].sort(([a], [b]) => a.localeCompare(b));
-    const primaryReason = allReasons[0]?.[0] ?? "error";
+    const primaryReason = (allReasons.find(([reason]) => reason !== "absent") ?? allReasons[0])?.[0] ?? "error";
     const allPatterns = new Set<string>();
     for (const patterns of data.reasons.values()) for (const p of patterns) allPatterns.add(p);
     unscannable.push({
@@ -85,7 +93,7 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
     let hasAnyPath = false;
     const protectedPaths = new Set<string>();
     const ruleData = unscannableMap?.get(rule.id) ?? { rule, reasons: new Map<UnscannableReason, Set<string>>(), hasScannablePath: false };
-    for (const result of results) {
+    for (const [index, result] of results.entries()) {
       if (result.error) {
         const reason = reasonFromCode(result.error.code);
         const set = ruleData.reasons.get(reason) ?? new Set();
@@ -109,6 +117,10 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
           hasAnyPath = true;
           ruleData.hasScannablePath = true;
         }
+      } else {
+        const set = ruleData.reasons.get("absent") ?? new Set();
+        set.add(patterns[index] as string);
+        ruleData.reasons.set("absent", set);
       }
     }
     unscannableMap?.set(rule.id, ruleData);
@@ -117,7 +129,7 @@ async function candidates(rules: Rule[], roots?: string[], unscannableMap?: Map<
     for (const path of hits) {
       if (seen.has(path) || isRedReal(path)) continue;
       if (protectedPaths.has(path)) continue;
-      if (!matchesBasename(path, rule.match)) continue;
+      if (!matchesBasename(path, rule.match) || !isBuildOutput(path)) continue;
       if (prefixes && !withinRoots(path, prefixes)) continue;
       seen.add(path);
       out.push({ rule, path });
@@ -181,9 +193,9 @@ async function walk(root: string): Promise<Tree> {
   const rootMeta = await lstat(root).catch(() => null);
   if (!rootMeta) return { bytes: 0, mtime: 0, atime: 0 };
   const tree: Tree = { bytes: 0, mtime: rootMeta.mtimeMs, atime: rootMeta.atimeMs };
-  if (rootMeta.isSymbolicLink()) return { bytes: rootMeta.size, mtime: rootMeta.mtimeMs, atime: rootMeta.atimeMs };
+  if (rootMeta.isSymbolicLink()) return { bytes: diskBytes(rootMeta), mtime: rootMeta.mtimeMs, atime: rootMeta.atimeMs };
   if (rootMeta.isFile()) {
-    tree.bytes = rootMeta.size;
+    tree.bytes = diskBytes(rootMeta);
     return tree;
   }
   const traced = new Set<string>();
@@ -207,7 +219,7 @@ async function walk(root: string): Promise<Tree> {
         if (traced.has(identity)) continue;
         traced.add(identity);
       }
-      tree.bytes += meta.size;
+      tree.bytes += diskBytes(meta);
       if (meta.mtimeMs > tree.mtime) tree.mtime = meta.mtimeMs;
       if (meta.atimeMs > tree.atime) tree.atime = meta.atimeMs;
     }

@@ -42,7 +42,7 @@ function escapeRegExp(text: string): string {
 
 function globMatcher(segment: string): RegExp {
   const source = segment.split("*").map(escapeRegExp).join("[^/]*");
-  return new RegExp(`^${source}$`);
+  return new RegExp(`^${segment.startsWith(".") ? "" : "(?!\\.)"}${source}$`);
 }
 
 function patternSlots(pattern: string): { slots: Slot[]; anchored: boolean } | { error: string } {
@@ -220,6 +220,7 @@ export async function resolvePattern(pattern: string, limits: GlobLimits = GLOB_
         entries = await readdir(dir, { withFileTypes: true });
       } catch (err) {
         const code = (err as NodeJS.ErrnoException).code ?? "error";
+        if (dir !== plan.base && (code === "ENOTDIR" || code === "ENOENT" || code === "ELOOP")) continue;
         return { paths: [], error: { code, pattern } };
       }
       budget -= entries.length;
@@ -297,6 +298,7 @@ const RED_PATTERNS: RegExp[] = [
   /com~apple~CloudDocs(\/|$)/i,
   /\.Trash(\/|$)/i,
   /com\.apple\.TimeMachine\.localsnapshots/i,
+  /^([a-z]:)?\/(Users|home)\/[^\/]+\/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.docker|\.netrc|\.password-store|\.config\/(gcloud|gh)|Library\/(Accounts|Cookies|Safari|Group Containers\/group\.com\.apple\.[^\/]*))(\/|$)/i,
 ];
 
 export function isRed(path: string): boolean {

@@ -89,9 +89,7 @@ async function seedStorage(app: UiApp) {
 async function seedLargeFile(app: UiApp) {
   const path = join(app.home, "Downloads", "e2e-large.bin");
   await mkdir(join(app.home, "Downloads"), { recursive: true });
-  await writeFile(path, "");
-  const truncate = Bun.spawnSync(["truncate", "-s", String(210 * 1024 * 1024), path], { stderr: "pipe" });
-  if (truncate.exitCode !== 0) throw new Error(`truncate failed: ${truncate.stderr.toString()}`);
+  await writeFile(path, Buffer.alloc(210 * 1024 * 1024));
 }
 
 async function startRunningAppFixture(destination: string, bundleId: string, name: string) {
@@ -462,6 +460,40 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
         expect(await exists(green)).toBe(false);
         expect(await exists(fail)).toBe(false);
         await app.screenshot("menubar-quickclean-result");
+      },
+      seedCleanup,
+    );
+  });
+
+  test("the cleanup list moves and selects from the keyboard", async () => {
+    await withApp(
+      "cleanup-keyboard",
+      {},
+      async (app) => {
+        await app.click("sidebar.module.cleanup");
+        await app.find("cleanup.list", 30_000);
+        const read = async () => String((await app.find("cleanup.selected")).value ?? "");
+        const before = await read();
+        await app.click("cleanup.list");
+        await Bun.sleep(400);
+        await app.pressKey("down");
+        await Bun.sleep(200);
+        await app.pressKey("space");
+        let after = before;
+        for (let tries = 0; tries < 40 && after === before; tries += 1) {
+          await Bun.sleep(100);
+          after = await read();
+        }
+        expect(after).not.toBe(before);
+        await Bun.sleep(200);
+        await app.pressKey("space");
+        let restored = after;
+        for (let tries = 0; tries < 40 && restored !== before; tries += 1) {
+          await Bun.sleep(100);
+          restored = await read();
+        }
+        expect(restored).toBe(before);
+        await app.screenshot("cleanup-keyboard");
       },
       seedCleanup,
     );

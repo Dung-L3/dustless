@@ -1,5 +1,5 @@
 use crate::types::{Finding, ScanReport, Tier};
-use crate::util::{exec, mtime_ms};
+use crate::util::{disk_bytes, exec, mtime_ms};
 use crate::walk::walk_dir;
 use std::collections::HashSet;
 use std::fs;
@@ -68,7 +68,7 @@ pub fn tree_usage(path: &str) -> Option<TreeUsage> {
         let tree = walk_dir(path, mtime, 0.0);
         return Some(TreeUsage { bytes: tree.bytes, mtime: tree.mtime });
     }
-    Some(TreeUsage { bytes: if root.is_file() { root.len() } else { 0 }, mtime })
+    Some(TreeUsage { bytes: if root.is_file() { disk_bytes(&root) } else { 0 }, mtime })
 }
 
 fn comparable(path: &str) -> String {

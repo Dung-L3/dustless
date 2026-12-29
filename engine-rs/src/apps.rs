@@ -1,5 +1,5 @@
 use crate::collate::locale_compare;
-use crate::util::{SEP, exec, join, resolve};
+use crate::util::{SEP, disk_bytes, exec, join, resolve};
 use regex_lite::Regex;
 use serde::Serialize;
 use std::fs;
@@ -166,7 +166,7 @@ pub fn is_denied(path: &str, home: &str) -> bool {
 pub fn dir_size(path: &str) -> u64 {
     if let Ok(meta) = fs::symlink_metadata(path) {
         if meta.file_type().is_symlink() || meta.is_file() {
-            return meta.len();
+            return disk_bytes(&meta);
         }
     }
     walk_sizes(path, usize::MAX).unwrap_or(0)
@@ -175,7 +175,7 @@ pub fn dir_size(path: &str) -> u64 {
 fn bounded_dir_size(path: &str) -> Option<u64> {
     let meta = fs::symlink_metadata(path).ok()?;
     if meta.file_type().is_symlink() || meta.is_file() {
-        return Some(meta.len());
+        return Some(disk_bytes(&meta));
     }
     walk_sizes(path, BOUNDED_LIMIT)
 }
@@ -196,7 +196,7 @@ fn walk_sizes(root: &str, limit: usize) -> Option<u64> {
                 stack.push(join(&current, &entry.file_name().to_string_lossy()));
             } else {
                 match entry.metadata() {
-                    Ok(meta) => total += meta.len(),
+                    Ok(meta) => total += disk_bytes(&meta),
                     Err(_) => break,
                 }
             }
@@ -241,7 +241,7 @@ fn measure_related(home: &str, bundle_id: &str) -> Vec<RelatedItem> {
         .filter_map(|mut item| {
             fs::metadata(&item.path).ok()?;
             let meta = fs::symlink_metadata(&item.path).ok()?;
-            item.bytes = if meta.is_file() || meta.file_type().is_symlink() { Some(meta.len()) } else { bounded_dir_size(&item.path) };
+            item.bytes = if meta.is_file() || meta.file_type().is_symlink() { Some(disk_bytes(&meta)) } else { bounded_dir_size(&item.path) };
             Some(item)
         })
         .collect()

@@ -24,7 +24,7 @@ struct SummaryHeader: View {
                 Button(action: onRescan) {
                     HStack(spacing: 6) {
                         if isScanning {
-                            ProgressView().controlSize(.small).scaleEffect(0.65).frame(width: 12, height: 12)
+                            ScanActivityIcon(active: true, size: 11)
                         } else {
                             Image(systemName: "arrow.clockwise")
                         }

@@ -13,7 +13,7 @@ quyết định trông lạ nằm ở [docs/DECISIONS.md](docs/DECISIONS.md).
 3. Commit và push branch của bạn
 4. Mở **Pull Request** vào `main`
 
-Không thể push thẳng lên `main` — nhánh này được bảo vệ và áp dụng cả cho admin. Cấu hình branch protection hiện tại: status check `verify` bắt buộc (CI chạy `bun run typecheck`, `bun test`, `bun run build` và smoke test binary), `@Dung-L3` là code owner của mọi thay đổi, lịch sử phải tuyến tính, và không cho force push cũng không cho xoá branch. Trước khi mở PR, hãy chạy đúng ba lệnh đó ở local — nó là job `verify` của CI.
+Không thể push thẳng lên `main` — nhánh này được bảo vệ và áp dụng cả cho admin. Cấu hình branch protection hiện tại: status check `verify` bắt buộc (CI chạy `bun run typecheck`, `bun test`, `bun run build` và smoke test binary), `@Dung-L3` là code owner của mọi thay đổi, lịch sử phải tuyến tính, và không cho force push cũng không cho xoá branch. Trước khi mở PR, hãy chạy đúng ba lệnh đó ở local — nó là job `verify` của CI. Trên macOS `bun run build` dựng engine Rust trong `engine-rs/` nên cần `cargo`; khi sửa `engine-rs/` hãy chạy thêm `cargo test --release --manifest-path engine-rs/Cargo.toml` và `bun engine-rs/parity.ts` (job `engine-rs` của CI).
 
 ### Vì sao không có yêu cầu review bắt buộc
 

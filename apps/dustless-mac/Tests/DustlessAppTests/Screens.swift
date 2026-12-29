@@ -20,6 +20,7 @@ enum Screens {
             overview(),
             cleanup(),
             cleanupList(),
+            cleanupGroups(),
             confirmSheet(),
             storage(),
             storageList(),

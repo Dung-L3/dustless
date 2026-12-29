@@ -1,4 +1,4 @@
-use crate::util::{atime_ms, hardlink_identity, join, mtime_ms};
+use crate::util::{atime_ms, disk_bytes, hardlink_identity, join, mtime_ms};
 use std::collections::HashSet;
 use std::fs;
 use std::sync::{Condvar, Mutex};
@@ -61,7 +61,7 @@ pub fn std_list(dir: &str, emit: &mut dyn FnMut(Item)) {
         } else if kind.is_file() {
             let Ok(meta) = entry.metadata() else { continue };
             emit(Item::File(FileStat {
-                len: meta.len(),
+                len: disk_bytes(&meta),
                 mtime: mtime_ms(&meta),
                 atime: atime_ms(&meta),
                 identity: hardlink_identity(&meta),

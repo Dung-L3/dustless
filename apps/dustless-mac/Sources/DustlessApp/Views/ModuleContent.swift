@@ -10,10 +10,11 @@ struct ModuleContent: View {
     var body: some View {
         ZStack {
             content
-                .transition(.opacity)
+                .id(router.module)
+                .transition(.moduleEnter(reduceMotion))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Motion.gated(reduceMotion, Motion.fade), value: router.module)
+        .animation(Motion.gated(reduceMotion, Motion.section), value: router.module)
     }
 
     @ViewBuilder

@@ -197,9 +197,11 @@ struct MenuBarContent: View {
             if store.isBusy {
                 busyStrip
             } else {
-                primaryButton
-                if store.report != nil {
-                    rescanRow
+                HStack(spacing: PanelStyle.Space.s) {
+                    primaryButton
+                    if store.report != nil {
+                        rescanRow
+                    }
                 }
             }
         }
@@ -210,8 +212,7 @@ struct MenuBarContent: View {
 
     private var busyStrip: some View {
         HStack(spacing: PanelStyle.Space.s) {
-            ProgressView()
-                .controlSize(.small)
+            ScanActivityIcon(active: true, size: 13)
             Text(busyText)
                 .font(PanelFont.caption)
                 .foregroundStyle(.secondary)
@@ -292,15 +293,18 @@ struct MenuBarContent: View {
         Button {
             Task { await store.rescan() }
         } label: {
-            Label(
-                store.isBusy ? settings.t("scanningShort") : settings.t("rescan"),
-                systemImage: "arrow.clockwise"
-            )
-            .frame(maxWidth: .infinity)
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.Palette.textPrimary)
+                .frame(width: 34, height: 34)
+                .background(Theme.Palette.raised, in: .circle)
+                .overlay { Circle().stroke(Theme.Palette.hairline, lineWidth: 1) }
+                .contentShape(.circle)
         }
-        .controlSize(.large)
+        .buttonStyle(.plain)
         .disabled(store.isBusy)
         .help(settings.t("rescanHelp"))
+        .accessibilityLabel(settings.t("rescan"))
         .accessibilityIdentifier("menubar.rescan")
     }
 
@@ -337,47 +341,26 @@ struct MenuBarContent: View {
     }
 
     private var destinations: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: PanelStyle.Space.xs), count: 3),
+            spacing: PanelStyle.Space.xs
+        ) {
             ForEach(Module.allCases) { module in
-                destinationRow(module)
-            }
-        }
-    }
-
-    private func destinationRow(_ module: Module) -> some View {
-        let title = settings.t(module.titleKey)
-        return Button {
-            prepareDismiss(for: module)
-            leave {
-                onOpenWindow()
-                router.select(module)
-            }
-        } label: {
-            HStack(spacing: PanelStyle.Space.s) {
-                Image(systemName: module.symbolName)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 18)
-                Text(title)
-                    .font(PanelFont.emphasis())
-                Spacer(minLength: PanelStyle.Space.s)
-                if module == .cleanup, !store.selectedFindings.isEmpty {
-                    Text(settings.itemCount(store.selectedFindings.count))
-                        .font(PanelFont.number())
-                        .foregroundStyle(.secondary)
+                ModuleTile(
+                    title: settings.t(module.titleKey),
+                    symbol: module.symbolName,
+                    shortcut: keyEquivalent(module),
+                    badge: module == .cleanup && !store.selectedFindings.isEmpty ? "\(store.selectedFindings.count)" : nil,
+                    identifier: "menubar.module.\(module.rawValue)"
+                ) {
+                    prepareDismiss(for: module)
+                    leave {
+                        onOpenWindow()
+                        router.select(module)
+                    }
                 }
-                Text(keyEquivalent(module))
-                    .font(PanelFont.caption)
-                    .foregroundStyle(.secondary)
             }
-            .padding(.vertical, PanelStyle.Space.xs)
-            .padding(.horizontal, PanelStyle.Space.s)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier("menubar.module.\(module.rawValue)")
     }
 
     private func keyEquivalent(_ module: Module) -> String {
@@ -445,5 +428,57 @@ struct MenuBarContent: View {
         await store.ensureMemory()
         await net.refreshIfStale()
         await store.fetchStorage()
+    }
+}
+private struct ModuleTile: View {
+    let title: String
+    let symbol: String
+    let shortcut: String
+    let badge: String?
+    let identifier: String
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(hovered ? Theme.Palette.accent : Theme.Palette.textSecondary)
+                    .symbolEffect(.bounce, value: reduceMotion ? false : hovered)
+                    .frame(height: 18)
+                Text(title)
+                    .font(PanelFont.caption)
+                    .foregroundStyle(Theme.Palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, PanelStyle.Space.s)
+            .background(Theme.Palette.hover.opacity(hovered ? 1 : 0.55), in: .rect(cornerRadius: Theme.Radius.control))
+            .overlay { RoundedRectangle(cornerRadius: Theme.Radius.control).stroke(Theme.Palette.hairline, lineWidth: 1) }
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    Text(badge)
+                        .font(Theme.Font.number(.semibold, size: 9))
+                        .foregroundStyle(Theme.Palette.onAccent)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Theme.Palette.accent, in: .capsule)
+                        .padding(4)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .scaleEffect(hovered && !reduceMotion ? 1.03 : 1)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .animation(Motion.gated(reduceMotion, Motion.control), value: hovered)
+        .onHover { hovered = $0 }
+        .help("\(title) (\(shortcut))")
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
     }
 }

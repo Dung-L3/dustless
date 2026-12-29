@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const MiB = 1024 * 1024;
+const KiB = 1024;
 const PINNED = 1_680_674_828;
 
 function plist(id: string, name: string, display?: string): string {
@@ -81,22 +81,21 @@ let stamped = 0;
 function plant(path: string, bytes: number, mtime = PINNED + stamped * 3_600 + 0.123): void {
   stamped += 1;
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, "");
-  truncateSync(path, bytes);
+  writeFileSync(path, Buffer.alloc(bytes));
   utimesSync(path, mtime, mtime);
 }
 
 export function buildLarge(home: string): void {
   stamped = 0;
-  plant(join(home, "Downloads", "film.mov"), 300 * MiB, PINNED);
-  plant(join(home, "Downloads", "backup.tar"), 260 * MiB);
-  plant(join(home, "Downloads", "twin-a.bin"), 220 * MiB);
-  plant(join(home, "Downloads", "twin-b.bin"), 220 * MiB);
-  plant(join(home, "Documents", "notes.bin"), 150 * MiB);
+  plant(join(home, "Downloads", "film.mov"), 300 * KiB, PINNED);
+  plant(join(home, "Downloads", "backup.tar"), 260 * KiB);
+  plant(join(home, "Downloads", "twin-a.bin"), 220 * KiB);
+  plant(join(home, "Downloads", "twin-b.bin"), 220 * KiB);
+  plant(join(home, "Documents", "notes.bin"), 150 * KiB);
   plant(join(home, "Documents", "tiny.txt"), 1024);
-  plant(join(home, ".Trash", "already-deleted.bin"), 400 * MiB);
-  plant(join(home, "project", ".git", "objects", "pack-0001"), 500 * MiB);
-  plant(join(home, "Movies", "clip.mov"), 210 * MiB);
+  plant(join(home, ".Trash", "already-deleted.bin"), 400 * KiB);
+  plant(join(home, "project", ".git", "objects", "pack-0001"), 500 * KiB);
+  plant(join(home, "Movies", "clip.mov"), 210 * KiB);
   symlinkSync(join(home, "Downloads", "film.mov"), join(home, "Downloads", "film-link.mov"));
   symlinkSync(home, join(home, "Downloads", "home-link"));
   symlinkSync(join(home, "Downloads"), join(home, "downloads-alias"));

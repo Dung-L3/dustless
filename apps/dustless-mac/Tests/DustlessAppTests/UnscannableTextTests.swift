@@ -12,12 +12,19 @@ struct UnscannableTextTests {
         #expect(try UnscannableText.bannerParts(report: report, lang: .zh) == nil)
     }
 
-    @Test func singleReasonProducesSentenceParts() throws {
+    @Test func onlyAbsentRulesRaiseNoBanner() throws {
         let summary = UnscannableSummary(absent: 3, noAccess: 0, notSupported: 0, error: 0)
+        let report = try makeReport(summary: summary)
+        #expect(summary.needsAttention == 0)
+        #expect(UnscannableText.bannerParts(report: report, lang: .en) == nil)
+    }
+
+    @Test func singleReasonProducesSentenceParts() throws {
+        let summary = UnscannableSummary(absent: 0, noAccess: 3, notSupported: 0, error: 0)
         let report = try makeReport(summary: summary)
         let parts = try #require(UnscannableText.bannerParts(report: report, lang: .en))
         #expect(parts.count == 3)
-        #expect(parts.reasonLabels == ["the path is not on this machine"])
+        #expect(parts.reasonLabels == ["the app is not allowed to read it"])
     }
 
     @Test func eachReasonCodeMapsToLocalizedLabel() throws {
@@ -25,21 +32,22 @@ struct UnscannableTextTests {
         let report = try makeReport(summary: summary)
 
         let enParts = try #require(UnscannableText.bannerParts(report: report, lang: .en))
-        #expect(enParts.reasonLabels == ["the path is not on this machine", "the app is not allowed to read it", "the tool it needs is not installed", "it failed, and the reason is given"])
+        #expect(enParts.count == 9)
+        #expect(enParts.reasonLabels == ["the app is not allowed to read it", "the tool it needs is not installed", "it failed, and the reason is given"])
 
         let viParts = try #require(UnscannableText.bannerParts(report: report, lang: .vi))
-        #expect(viParts.reasonLabels == ["đường dẫn không có trên máy này", "ứng dụng không được phép đọc", "công cụ nó cần chưa được cài", "nó lỗi, lý do được ghi bên dưới"])
+        #expect(viParts.reasonLabels == ["ứng dụng không được phép đọc", "công cụ nó cần chưa được cài", "nó lỗi, lý do được ghi bên dưới"])
 
         let zhParts = try #require(UnscannableText.bannerParts(report: report, lang: .zh))
-        #expect(zhParts.reasonLabels == ["该路径不在本机上", "应用无权读取它", "它需要的工具未安装", "它失败了，原因见下"])
+        #expect(zhParts.reasonLabels == ["应用无权读取它", "它需要的工具未安装", "它失败了，原因见下"])
     }
 
     @Test func mixedReasonsListEachLabelOnce() throws {
         let summary = UnscannableSummary(absent: 2, noAccess: 1, notSupported: 0, error: 1)
         let report = try makeReport(summary: summary)
         let parts = try #require(UnscannableText.bannerParts(report: report, lang: .en))
-        #expect(parts.count == 4)
-        #expect(parts.reasonLabels == ["the path is not on this machine", "the app is not allowed to read it", "it failed, and the reason is given"])
+        #expect(parts.count == 2)
+        #expect(parts.reasonLabels == ["the app is not allowed to read it", "it failed, and the reason is given"])
     }
 
     @Test func reasonsPresentReturnsOnlyNonZeroReasons() {

@@ -57,7 +57,7 @@ fn parse(entry: &[u8]) -> Option<Row<'_>> {
     let atime: Option<libc::timespec> = if common & libc::ATTR_CMN_ACCTIME != 0 { Some(cursor.take()?) } else { None };
     let id: Option<u64> = if common & libc::ATTR_CMN_FILEID != 0 { Some(cursor.take()?) } else { None };
     let links: Option<u32> = if set.fileattr & libc::ATTR_FILE_LINKCOUNT != 0 { Some(cursor.take()?) } else { None };
-    let len: Option<i64> = if set.fileattr & libc::ATTR_FILE_DATALENGTH != 0 { Some(cursor.take()?) } else { None };
+    let len: Option<i64> = if set.fileattr & libc::ATTR_FILE_ALLOCSIZE != 0 { Some(cursor.take()?) } else { None };
     let stat = match (dev, mtime, atime, id, links, len) {
         (Some(dev), Some(mtime), Some(atime), Some(id), Some(links), Some(len)) => Some(FileStat {
             len: len.max(0) as u64,
@@ -77,7 +77,7 @@ fn lstat_at(fd: i32, name: &[u8]) -> Option<FileStat> {
         return None;
     }
     Some(FileStat {
-        len: st.st_size.max(0) as u64,
+        len: (st.st_blocks.max(0) as u64) * 512,
         mtime: millis(st.st_mtime as i64, st.st_mtime_nsec as i64),
         atime: millis(st.st_atime as i64, st.st_atime_nsec as i64),
         identity: if st.st_nlink > 1 { Some((st.st_dev as u32 as u64, st.st_ino)) } else { None },
@@ -102,7 +102,7 @@ pub fn list(dir: &str, emit: &mut dyn FnMut(Item)) -> bool {
             | libc::ATTR_CMN_FILEID,
         volattr: 0,
         dirattr: 0,
-        fileattr: libc::ATTR_FILE_LINKCOUNT | libc::ATTR_FILE_DATALENGTH,
+        fileattr: libc::ATTR_FILE_LINKCOUNT | libc::ATTR_FILE_ALLOCSIZE,
         forkattr: 0,
     };
     let handled = BUF.with(|cell| {

@@ -3,13 +3,27 @@ use crate::pattern::{MAX_ENTRIES, matches_basename, patterns_verdict, paths_for_
 use crate::rules::load_rules;
 use crate::space::free_space;
 use crate::types::*;
-use crate::util::{Ctx, PLATFORM, SEP, atime_ms, mtime_ms, now_ms, resolve};
+use crate::util::{Ctx, PLATFORM, SEP, atime_ms, disk_bytes, mtime_ms, now_ms, resolve};
 use crate::verify::verify;
 use crate::walk::{Tree, walk_dir};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+const BUILD_MARKERS: [&str; 9] = [
+    "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml", "package.json",
+    "CMakeLists.txt", "pyproject.toml", "setup.py",
+];
+
+pub fn is_build_output(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    if p.file_name().map(|name| name != "build").unwrap_or(true) {
+        return true;
+    }
+    let Some(parent) = p.parent() else { return false };
+    BUILD_MARKERS.iter().any(|marker| parent.join(marker).exists())
+}
 
 const WALKS: usize = 4;
 const DAY: f64 = 86_400_000.0;
@@ -71,14 +85,14 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
     let mut ordered = results.into_inner().unwrap_or_else(|p| p.into_inner());
     ordered.sort_by_key(|(index, _)| *index);
     let mut found: Vec<Finding> = ordered.into_iter().map(|(_, finding)| finding).collect();
-    found.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    found.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     let totals = tally(&found);
     let mut unscannable: Vec<UnscannableRule> = Vec::new();
     for (rule_id, data) in &unscannable_map {
         if data.has_scannable {
             continue;
         }
-        let primary = data.reasons.keys().next().cloned().unwrap_or_else(|| "error".to_string());
+        let primary = data.reasons.keys().find(|reason| reason.as_str() != "absent").or_else(|| data.reasons.keys().next()).cloned().unwrap_or_else(|| "error".to_string());
         let mut patterns: BTreeSet<String> = BTreeSet::new();
         for set in data.reasons.values() {
             patterns.extend(set.iter().cloned());
@@ -145,9 +159,11 @@ fn candidates(ctx: &Ctx, rules: &[Rule], roots: Option<&[String]>, unscannable: 
         let mut data = unscannable
             .remove(&rule.id)
             .unwrap_or_else(|| Unscannable { rule: rule.clone(), reasons: BTreeMap::new(), has_scannable: false });
-        for result in &results {
+        for (result, pattern) in results.iter().zip(&patterns) {
             if let Some((code, pattern)) = &result.error {
                 note(&mut data, reason_from_code(code), pattern);
+            } else if result.paths.is_empty() {
+                note(&mut data, "absent", pattern);
             } else {
                 for path in &result.paths {
                     if is_red_real(path) {
@@ -172,7 +188,7 @@ fn candidates(ctx: &Ctx, rules: &[Rule], roots: Option<&[String]>, unscannable: 
             if seen.contains(path) || is_red_real(path) || protected.contains(path) {
                 continue;
             }
-            if !matches_basename(path, rule.match_name.as_deref()) {
+            if !matches_basename(path, rule.match_name.as_deref()) || !is_build_output(path) {
                 continue;
             }
             if let Some(list) = &prefixes {
@@ -232,7 +248,7 @@ fn inspect(ctx: &Ctx, rule: &Rule, path: &str) -> Option<Finding> {
 fn walk(root: &str) -> Tree {
     let Ok(meta) = fs::symlink_metadata(root) else { return Tree { bytes: 0, mtime: 0.0, atime: 0.0 } };
     if meta.file_type().is_symlink() || meta.is_file() {
-        return Tree { bytes: meta.len(), mtime: mtime_ms(&meta), atime: atime_ms(&meta) };
+        return Tree { bytes: disk_bytes(&meta), mtime: mtime_ms(&meta), atime: atime_ms(&meta) };
     }
     walk_dir(root, mtime_ms(&meta), atime_ms(&meta))
 }

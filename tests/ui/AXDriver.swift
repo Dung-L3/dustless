@@ -183,6 +183,11 @@ func activate(_ pid: pid_t) {
           running.activate(options: [.activateAllWindows, .activateIgnoringOtherApps]) else {
         fail("could not activate test app")
     }
+    let deadline = Date().addingTimeInterval(2)
+    while Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
+    }
     usleep(150_000)
 }
 
@@ -323,12 +328,9 @@ func sendKey(_ key: String, flags: CGEventFlags, pid: pid_t? = nil) {
     down?.flags = flags
     let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false)
     up?.flags = flags
+    _ = pid
     down?.post(tap: .cghidEventTap)
     up?.post(tap: .cghidEventTap)
-    if let pid {
-        down?.postToPid(pid)
-        up?.postToPid(pid)
-    }
 }
 
 func typeText(_ text: String) {
@@ -416,9 +418,12 @@ func main() {
         print(json(["typed": true]))
     case "key":
         guard let key = options.value("key") else { fail("missing --key", code: 2) }
-        activate(pid)
-        raiseWindow(app)
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+            activate(pid)
+            raiseWindow(app)
+        }
         sendKey(key, flags: eventFlags(options.value("modifiers")), pid: pid)
+        usleep(100_000)
         print(json(["key": key]))
     case "menu":
         guard let title = options.value("item") else { fail("missing --item", code: 2) }

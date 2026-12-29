@@ -305,6 +305,7 @@ struct MetricTile: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .minimumScaleFactor(0.7)
+                .measuredChange(value)
                 .help("\(label): \(value)")
             if let detail {
                 Text(detail)
