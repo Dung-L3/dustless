@@ -4,6 +4,12 @@
 
 **A short introduction on first launch, and a startup-disk bar on Overview.** The first time you open Dustless, three pages explain what it does, what the green, yellow and red tiers mean (red is never deleted) and what Full Disk Access changes, using what the last scan actually measured. It can be reopened from Settings or the Help menu. Overview now draws your startup disk as one bar: used by others, reclaimable safe and review-first space from the last scan, and free space, with the exact sizes listed under it. Before a scan the reclaimable part is shown as `—`, and a scan older than a minute says how old it is.
 
+**Memory no longer says an app quit when it did not.** After **Quit**, the row now checks the app's own processes; before, it could report "Asked … to quit" while the app was still open.
+
+Nothing yet.
+
+## 0.7.0
+
 **A livelier, faster-to-use Mac app.** Cleanup groups findings by rule with a three-state checkbox per group and animated expand/collapse; the list works from the keyboard (↑↓ move, Space select, ←→ collapse/expand). Screens slide in, numbers change with a digit transition, checkboxes bounce, the scan indicator animates while the engine works, the cleanup result pops in with a one-time sparkle when space was freed, and cleaned rows vanish. The menu bar popover is shorter: modules are a 3 × 2 grid of tiles and Rescan sits beside the main button. Every effect turns into a fade or nothing under Reduce Motion.
 
 **Project cleanup no longer reaches tools or source trees.** A symlink to a file in your home folder made the project rules fail silently; they now scan. Wildcards no longer enter hidden folders, so `node_modules` inside IDE extensions and installed command-line tools are never offered, and a `build` folder is only offered next to a Gradle, Flutter, npm, CMake or Python build file, so source folders named `build` are left alone.
