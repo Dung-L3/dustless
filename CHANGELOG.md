@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Low free space now shows in the menu bar.** When the startup disk has less free space than you choose in Settings (Off, 10, 20 or 50 GB; 20 GB by default), the menu bar icon gets an exclamation badge and the popover shows "Only 8.4 GB free on Macintosh HD" with a Review cleanup button that opens Cleanup. Dustless only reads the disk's free space when it starts, when you open the popover, after the Mac wakes and every 15 minutes. It does not scan, start a scan for you or ask for notification permission, and a reading older than 15 minutes says how old it is.
+
 **Memory no longer says an app quit when it did not.** After **Quit**, the row now checks the app's own processes; before, it could report "Asked … to quit" while the app was still open.
 
 Nothing yet.
