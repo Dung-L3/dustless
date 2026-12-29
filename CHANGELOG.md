@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Bundled rules for common macOS developer caches.** Xcode DerivedData, CoreSimulator caches, CocoaPods, JetBrains caches and VS Code caches are green; Maven `~/.m2/repository`, Xcode Archives, Xcode DeviceSupport and `~/Library/Logs` (excluding crash reports) are yellow. Each rule is skipped while its tool is running; `apply` now recognises `pod`, `mvn`, JetBrains IDEs and VS Code in the process list.
+
 **Uninstall is now explicit about what it removes.** The confirmation has two named modes: remove the application only, or remove the application and a reviewed selection of related data. Every related path is checked individually; unchecked paths are never sent to the engine. A bundle-only result is titled "Application removed", not "Uninstalled", and says that related data remains. Related bytes shown in the result are only the paths that moved.
 
 **A partial uninstall can be completed safely.** If the bundle moved but some related items failed, the result keeps the exact remaining paths and offers "Retry remaining data". The engine's related-only command revalidates the safe bundle id, allowed app path, target absence and template membership, then reuses the same double `realGuard` and Trash/purge path as the normal uninstall; already-moved items are skipped, and a reinstalled/moved app is refused with `target_changed`. Moving an app while the sheet is open is refused before the engine runs.
