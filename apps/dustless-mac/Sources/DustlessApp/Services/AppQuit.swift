@@ -54,6 +54,10 @@ enum AppQuit {
         target.apps.map { $0.terminate() }.allSatisfy { $0 }
     }
 
+    nonisolated static func allExited(_ pids: [pid_t]) -> Bool {
+        !pids.isEmpty && pids.allSatisfy { kill($0, 0) != 0 && errno == ESRCH }
+    }
+
     private static var bundleIDCache: [String: String?] = [:]
 
     private static func bundleIdentifier(at path: String) -> String? {
