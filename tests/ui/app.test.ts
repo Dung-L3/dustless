@@ -1175,9 +1175,19 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
         await app.find(`memory.group.${fixture.bundlePath}`, 20_000);
         await app.find(`memory.quit.${fixture.bundlePath}`, 10_000);
         await app.press(`memory.quit.${fixture.bundlePath}`);
-        const status = await app.find(`memory.quit.status.${fixture.bundlePath}`, 20_000);
+        const statusId = `memory.quit.status.${fixture.bundlePath}`;
+        const statusText = async () => {
+          const status = await app.find(statusId, 20_000);
+          return String(status.help ?? status.description ?? "").toLowerCase();
+        };
+        let text = await statusText();
+        const deadline = Date.now() + 20_000;
+        while (!text.includes("still open") && Date.now() < deadline) {
+          await Bun.sleep(250);
+          text = await statusText();
+        }
         expect(processAlive(fixture.pid)).toBe(true);
-        expect(String(status.help ?? status.description ?? "").toLowerCase()).toContain("still open");
+        expect(text).toContain("still open");
         await app.screenshot("memory-refuse-quit");
       });
     } finally {
