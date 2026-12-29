@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,6 +22,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
+      - name: Keep this Mac awake until the job ends
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        run: nohup caffeinate -i -w "$PPID" >/dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
@@ -47,6 +51,9 @@ jobs:
     name: engine-rs (macos)
     runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
     steps:
+      - name: Keep this Mac awake until the job ends
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        run: nohup caffeinate -i -w "$PPID" >/dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
@@ -73,6 +80,9 @@ jobs:
     name: swift (macos)
     runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
     steps:
+      - name: Keep this Mac awake until the job ends
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        run: nohup caffeinate -i -w "$PPID" >/dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
@@ -151,6 +161,7 @@ jobs:
   ui:
     name: ui (macos, advisory)
     runs-on: macos-latest
+    if: github.event_name == 'workflow_dispatch'
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -173,6 +184,9 @@ jobs:
     name: ui-render (macos)
     runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
     steps:
+      - name: Keep this Mac awake until the job ends
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        run: nohup caffeinate -i -w "$PPID" >/dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
