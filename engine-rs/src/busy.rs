@@ -18,6 +18,7 @@ static TOOL_PATTERNS: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
         ("mvn", r"(^|[\s/\\])mvnw?(\s|$)|org\.codehaus\.plexus\.classworlds"),
         ("jetbrains", r"\.app/contents/macos/(idea|studio|pycharm|webstorm|goland|clion|rubymine|phpstorm|rider|datagrip|appcode)(\s|$)"),
         ("vscode", r"visual studio code[^/]*\.app/contents/macos/"),
+        ("simulator", r"\.app/contents/macos/simulator(\s|$)"),
         ("npm", r"(^|[\s/\\])npm(-cli)?(\.[cm]?js)?([\s/\\]|$)"),
     ]
     .into_iter()
@@ -100,5 +101,9 @@ mod tests {
         assert!(has("/Applications/Android Studio.app/Contents/MacOS/studio -psn", "jetbrains"));
         assert!(has("/Applications/Visual Studio Code.app/Contents/MacOS/Electron", "vscode"));
         assert!(!has("/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper", "vscode"));
+        assert!(has("/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator -psn_0_1", "simulator"));
+        assert!(has("/Applications/Simulator.app/Contents/MacOS/Simulator", "simulator"));
+        assert!(!has("/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/SimulatorTrampoline", "simulator"));
+        assert!(!has("/usr/bin/xcrun simctl list", "simulator"));
     }
 }

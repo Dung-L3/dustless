@@ -594,6 +594,52 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     );
   });
 
+  test("reviews unavailable simulators, cancels, then reports what the engine could not remove", async () => {
+    const udids = ["1B6F1E2C-0A4D-4E55-9C11-2F8A6D3B7A01", "7C2D90B4-6E3A-45F1-8B72-9A0D14C5E302"];
+    await withApp(
+      "simulators-review",
+      {},
+      async (app) => {
+        await app.pressMenuItem("Cleanup");
+        await app.find("cleanup.simulators.title", 20_000);
+        await app.press("cleanup.simulators.review");
+        await app.find("simulators.confirm");
+        for (const udid of udids) await app.find(`simulators.device.${udid}`);
+        await app.press("simulators.cancel");
+        await app.waitGone("simulators.cancel");
+        expect(await app.engineLog()).not.toContain("--delete-unavailable");
+        await app.press("cleanup.simulators.review");
+        await app.find("simulators.confirm");
+        await app.press("simulators.confirm");
+        await app.find("simulators.result.counts", 30_000);
+        const counts = await app.find("simulators.result.counts");
+        expect(String(counts.value ?? "")).toBe("0 deleted · 2 still present · 0 failed");
+        for (const udid of udids) {
+          await app.find(`simulators.outcome.still-present.${udid}`);
+          expect(await exists(join(app.home, "Library", "Developer", "CoreSimulator", "Devices", udid))).toBe(true);
+        }
+        await app.press("simulators.close");
+        await app.waitGone("simulators.close");
+      },
+      async (app) => {
+        const runtime = "com.apple.CoreSimulator.SimRuntime.iOS-16-0";
+        const entries = udids.map((udid, at) => ({
+          name: `iPhone ${at + 14}`,
+          udid,
+          isAvailable: false,
+          state: "Shutdown",
+          availabilityError: "runtime profile not found",
+        }));
+        await writeFile(join(app.root, "simctl.json"), JSON.stringify({ devices: { [runtime]: entries } }));
+        for (const udid of udids) {
+          const dir = join(app.home, "Library", "Developer", "CoreSimulator", "Devices", udid, "data");
+          await mkdir(dir, { recursive: true });
+          await writeFile(join(dir, "blob"), "x".repeat(8192));
+        }
+      },
+    );
+  });
+
   test("cleans safely from the overview after a cancelled review", async () => {
     await withApp(
       "overview-quickclean",

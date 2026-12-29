@@ -16,6 +16,7 @@ struct ScreenLayoutTests {
         "memory",
         "unscannable",
         "cleanup-result",
+        "simulators-card",
         "trash-sheet",
         "engine-error",
         "tier-badges",

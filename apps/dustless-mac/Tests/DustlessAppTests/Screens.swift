@@ -36,6 +36,11 @@ enum Screens {
             uninstallSheet(),
             trashSheet(),
             cleanupResult(),
+            simulatorsCard(),
+            simulatorsStates(),
+            simulatorsSheet(),
+            simulatorsResult(),
+            simulatorsRefused(),
             tierBadges(),
             controls()
         ]

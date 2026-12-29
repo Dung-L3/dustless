@@ -28,6 +28,8 @@ export const HELP = `dustless ${VERSION} — dọn cache máy dev, không xóa m
   dustless power [--json]       trạng thái pin và Low Power Mode
   dustless power --low-power-mode on|off  đổi Low Power Mode trên pin (cần quyền giới hạn)
   dustless power --print-privilege  in quy tắc sudo giới hạn cho Low Power Mode
+  dustless simulators [--json]  liệt kê simulator iOS/watchOS/tvOS/visionOS mất runtime (không dùng được)
+  dustless simulators --delete-unavailable --confirm [--json]  xóa chúng bằng xcrun simctl; từ chối khi Simulator đang chạy
   dustless ram [--list]         quản lý bộ nhớ (chỉ xem, không tự động hành động)
   dustless apps [--json]        liệt kê ứng dụng .app
   dustless apps --uninstall <path> --confirm [--purge] [--related-file <json>] [--json]  gỡ ứng dụng (di chuyển đến Thùng rác)
@@ -92,6 +94,7 @@ const COMMAND_FLAGS: Record<string, readonly string[]> = {
   net: ["advanced", "flush-dns", "reset-dns", "renew-dhcp", "clear-arp", "reset-mtu", "flush-routing", "dry-run", "force", "print-privilege"],
   awdl: ["on", "off", "print-privilege"],
   power: ["low-power-mode", "print-privilege"],
+  simulators: ["delete-unavailable", "confirm"],
   ram: ["list", "kill", "confirm", "force", "sigkill", "filter", "sort"],
   apps: ["uninstall", "uninstall-related", "app", "related-file", "confirm", "purge", "bundle-only", "trash-dir"],
   largefiles: ["min-size", "limit", "delete", "confirm", "trash-dir"],

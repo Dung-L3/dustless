@@ -210,6 +210,8 @@ Every command below is implemented in `src/cli.ts`.
 | `dustless rule add <id> <green\|yellow> <desc> <download\|rebuild> <path> [path…]` | Append a new rule to `~/.config/dustless/rules.yaml` with `paths.all`. `<download\|rebuild>` says what it costs to get the cache back. |
 | `dustless rule validate [file]` | Parse and validate a rules file. Omit the path to validate the merged database. |
 | `dustless doctor` | Platform, home, config dir, rule count, total/free bytes, readability of key paths, Full Disk Access check. |
+| `dustless simulators` | List the iOS, watchOS, tvOS and visionOS simulator devices whose runtime is no longer installed (`isAvailable` false in `xcrun simctl list devices -j`), with the size of each device folder under `~/Library/Developer/CoreSimulator/Devices`. Read-only; macOS only. `--json` prints name, UDID, runtime, state, path and bytes. Exit code `1` when `xcrun` is missing or fails. |
+| `dustless simulators --delete-unavailable --confirm` | Run `xcrun simctl delete unavailable`, then check each listed device folder and report it as `deleted`, `still-present` or `failed`; freed bytes count only devices that are gone. Refuses without `--confirm`, and while Simulator.app is running or cannot be checked. Exit code `1` unless every device is gone. |
 | `dustless mcp` | Serve MCP over stdio for an AI agent. See [docs/MCP.md](docs/MCP.md). |
 | `dustless version` | Print `0.7.0`. `dustless help`, and a bare `dustless`, print usage. |
 

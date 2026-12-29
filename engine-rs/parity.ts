@@ -467,6 +467,30 @@ function plainWith(label: string, args: string[], env: Record<string, string>): 
   rmSync(home, { recursive: true, force: true });
 }
 
+const SIM_UDIDS = ["11111111-AAAA-4AAA-8AAA-AAAAAAAAAAAA", "22222222-BBBB-4BBB-8BBB-BBBBBBBBBBBB", "33333333-CCCC-4CCC-8CCC-CCCCCCCCCCCC"];
+const SIM_RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-16-0";
+
+function simulatorFixture(home: string, text: string): string {
+  const file = join(home, "simctl.json");
+  writeFileSync(file, text);
+  return file;
+}
+
+function simulators(label: string, args: string[], text: string, seed: boolean): void {
+  const side = (engine: Engine): unknown => {
+    const home = mkdtempSync(join(tmpdir(), "dl-par-s-"));
+    if (seed) {
+      write(join(home, "Library/Developer/CoreSimulator/Devices", SIM_UDIDS[0]!, "data/blob"), 5_000);
+      write(join(home, "Library/Developer/CoreSimulator/Devices", SIM_UDIDS[1]!, "data/blob"), 50_000);
+    }
+    const run = exec(engine, home, args, { DUSTLESS_UI_TESTING: "1", DUSTLESS_SIMCTL_FIXTURE: simulatorFixture(home, text) });
+    const result = { run: normalize(run, home), tree: tree(home).map((line) => line.split(home).join("<HOME>")) };
+    rmSync(home, { recursive: true, force: true });
+    return result;
+  };
+  diff(label, side("bun"), side("rust"));
+}
+
 function mcpLine(line: string, home: string): unknown {
   const body = JSON.parse(line) as { result?: { content?: { text: string }[]; structuredContent?: unknown } };
   const text = body.result?.content?.[0]?.text;
@@ -524,6 +548,33 @@ compare("rule add refuses bad tier", ["rule", "add", "my.badtier", "purple", "de
 compare("rule add refuses injected id", ["rule", "add", "my.rule\n- id: evil", "green", "desc", "download", "~/.bad"], true);
 compare("rule add refuses missing recovery", ["rule", "add", "my.other", "green", "desc", "~/.bad"], false);
 compare("rule add numeric id", ["rule", "add", "123", "green", "numeric id", "download", "~/.numeric"], true);
+
+const entry = (name: string, udid: string, available: boolean): unknown =>
+  available
+    ? { name, udid, isAvailable: true, state: "Shutdown" }
+    : { name, udid, isAvailable: false, state: "Shutdown", availabilityError: "runtime profile not found" };
+const SIM_LIST = JSON.stringify({
+  devices: {
+    [SIM_RUNTIME]: [entry("iPhone 14", SIM_UDIDS[0]!, false), entry("iPhone 14 Pro", SIM_UDIDS[1]!, false), entry("iPhone 15", "44444444-DDDD-4DDD-8DDD-DDDDDDDDDDDD", true)],
+    "com.apple.CoreSimulator.SimRuntime.watchOS-9-0": [entry("Apple Watch", SIM_UDIDS[2]!, false), entry("bad", "../../x", false)],
+  },
+});
+simulators("simulators --json", ["simulators", "--json"], SIM_LIST, true);
+simulators("simulators human", ["simulators"], SIM_LIST, true);
+simulators("simulators empty --json", ["simulators", "--json"], JSON.stringify({ devices: {} }), false);
+simulators("simulators empty human", ["simulators"], JSON.stringify({ devices: {} }), false);
+simulators("simulators malformed --json", ["simulators", "--json"], "{oops", false);
+simulators("simulators malformed human", ["simulators"], "{oops", false);
+simulators("simulators wrong shape", ["simulators", "--json"], "[]", false);
+simulators("simulators --delete-unavailable without --confirm", ["simulators", "--delete-unavailable", "--json"], SIM_LIST, true);
+simulators("simulators --delete-unavailable without --confirm human", ["simulators", "--delete-unavailable"], SIM_LIST, true);
+simulators("simulators --delete-unavailable --confirm --json", ["simulators", "--delete-unavailable", "--confirm", "--json"], SIM_LIST, true);
+simulators("simulators --delete-unavailable --confirm human", ["simulators", "--delete-unavailable", "--confirm"], SIM_LIST, true);
+simulators("simulators --delete-unavailable --confirm empty", ["simulators", "--delete-unavailable", "--confirm", "--json"], JSON.stringify({ devices: {} }), false);
+simulators("simulators --delete-unavailable --confirm malformed", ["simulators", "--delete-unavailable", "--confirm", "--json"], "{oops", false);
+plain("simulators unknown flag", ["simulators", "--bogus", "--json"]);
+plain("simulators --json (real xcrun)", ["simulators", "--json"]);
+plain("simulators --delete-unavailable refuses without --confirm (real xcrun)", ["simulators", "--delete-unavailable", "--json"]);
 
 mcp("mcp protocol", [
   { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } },

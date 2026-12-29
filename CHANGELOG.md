@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+**Unavailable simulators can be reviewed and deleted from Cleanup.** When Xcode leaves iOS, watchOS, tvOS or visionOS simulator devices behind after a runtime was removed, Cleanup shows a card, "Unavailable simulators: N · size", between the summary and the list (hidden when there are none, `—` while it is being read). **Review…** opens a sheet with every device, its runtime and its measured size; the red button runs `xcrun simctl delete unavailable`, and the result lists each device as deleted, still present or failed, counting freed space only for devices that are really gone. Dustless refuses while Simulator is running or cannot be checked, never starts `xcrun` on a Mac without developer tools, and `dustless simulators [--json]` and `dustless simulators --delete-unavailable --confirm` do the same from the command line.
 
 ## 0.7.0
 

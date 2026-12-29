@@ -244,6 +244,7 @@ export class UiApp {
       this.prefs,
       preferencesPlist(this.launchOptions.language ?? "en", this.launchOptions.appearance),
     );
+    await writeFile(join(this.root, "simctl.json"), JSON.stringify({ devices: {} }));
     await writeFile(join(this.root, "sudoers", "dustless-net"), "");
     await writeFile(join(this.root, "sudoers", "dustless-awdl"), "");
   }
@@ -263,6 +264,7 @@ export class UiApp {
       ...(this.launchOptions.denyKill ? { DUSTLESS_E2E_DENY_KILL: "1" } : {}),
       DUSTLESS_UI_TESTING: "1",
       DUSTLESS_APPS_DIRS: join(this.home, "Applications"),
+      DUSTLESS_SIMCTL_FIXTURE: join(this.root, "simctl.json"),
       PATH: process.env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin",
     };
     if (this.launchOptions.intercepted) {
