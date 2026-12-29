@@ -4,6 +4,10 @@
 
 **Memory no longer says an app quit when it did not.** After **Quit**, the row now checks the app's own processes; before, it could report "Asked … to quit" while the app was still open.
 
+Nothing yet.
+
+## 0.7.0
+
 **A livelier, faster-to-use Mac app.** Cleanup groups findings by rule with a three-state checkbox per group and animated expand/collapse; the list works from the keyboard (↑↓ move, Space select, ←→ collapse/expand). Screens slide in, numbers change with a digit transition, checkboxes bounce, the scan indicator animates while the engine works, the cleanup result pops in with a one-time sparkle when space was freed, and cleaned rows vanish. The menu bar popover is shorter: modules are a 3 × 2 grid of tiles and Rescan sits beside the main button. Every effect turns into a fade or nothing under Reduce Motion.
 
 **Project cleanup no longer reaches tools or source trees.** A symlink to a file in your home folder made the project rules fail silently; they now scan. Wildcards no longer enter hidden folders, so `node_modules` inside IDE extensions and installed command-line tools are never offered, and a `build` folder is only offered next to a Gradle, Flutter, npm, CMake or Python build file, so source folders named `build` are left alone.
