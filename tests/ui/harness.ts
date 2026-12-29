@@ -439,13 +439,18 @@ export class UiApp {
   }
 
   async screenshot(name: string): Promise<string> {
-    const ids = await this.driver(["window-id"]);
-    const id = Array.isArray(ids) ? (ids as number[])[0] : undefined;
-    if (!id) throw new Error("app window not found for screenshot");
     const path = join(this.artifactDir, `${name}.png`);
-    const result = run("screencapture", ["-x", "-l", String(id), path]);
-    if (result.status !== 0) throw new Error(`screencapture failed: ${result.stderr}`);
-    return path;
+    let failure = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await Bun.sleep(300);
+      const ids = await this.driver(["window-id"]);
+      const id = Array.isArray(ids) ? (ids as number[])[0] : undefined;
+      if (!id) throw new Error("app window not found for screenshot");
+      const result = run("screencapture", ["-x", "-l", String(id), path]);
+      if (result.status === 0) return path;
+      failure = result.stderr;
+    }
+    throw new Error(`screencapture failed: ${failure}`);
   }
 
   async dump(name: string): Promise<void> {
