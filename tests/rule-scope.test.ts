@@ -282,7 +282,7 @@ describe("system territory", () => {
   });
 
   test("user territory and tool caches are untouched by the system guard", () => {
-    for (const pattern of ["/opt/homebrew/var/homebrew/cache", "/tmp/dustless-x", `/Users/${userName}/Library/Caches/*`, "~/Library/Caches/*"]) {
+    for (const pattern of ["/opt/homebrew/var/homebrew/cache", "/tmp/dustless-x", `${HOME}/Library/Caches/*`, "~/Library/Caches/*"]) {
       expect(defect(rule(pattern), false)).toBeNull();
     }
     expect(realGuard(HOME)).toHaveProperty("refused");
