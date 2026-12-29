@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Low free space now shows in the menu bar.** When the startup disk has less free space than you choose in Settings (Off, 10, 20 or 50 GB; 20 GB by default), the menu bar icon gets an exclamation badge and the popover shows "Only 8.4 GB free on Macintosh HD" with a Review cleanup button that opens Cleanup. Dustless only reads the disk's free space when it starts, when you open the popover, after the Mac wakes and every 15 minutes. It does not scan, start a scan for you or ask for notification permission, and a reading older than 15 minutes says how old it is.
+
 **A livelier, faster-to-use Mac app.** Cleanup groups findings by rule with a three-state checkbox per group and animated expand/collapse; the list works from the keyboard (↑↓ move, Space select, ←→ collapse/expand). Screens slide in, numbers change with a digit transition, checkboxes bounce, the scan indicator animates while the engine works, the cleanup result pops in with a one-time sparkle when space was freed, and cleaned rows vanish. The menu bar popover is shorter: modules are a 3 × 2 grid of tiles and Rescan sits beside the main button. Every effect turns into a fade or nothing under Reduce Motion.
 
 **Project cleanup no longer reaches tools or source trees.** A symlink to a file in your home folder made the project rules fail silently; they now scan. Wildcards no longer enter hidden folders, so `node_modules` inside IDE extensions and installed command-line tools are never offered, and a `build` folder is only offered next to a Gradle, Flutter, npm, CMake or Python build file, so source folders named `build` are left alone.

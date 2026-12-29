@@ -11,6 +11,7 @@ struct DustlessApp: App {
     @StateObject private var power = PowerControl.shared
     @StateObject private var net = NetControl()
     @StateObject private var router = AppRouter()
+    @StateObject private var lowDisk = LowDiskMonitor.shared
 
     var body: some Scene {
         WindowGroup("Dustless", id: "main") {
@@ -56,25 +57,15 @@ struct DustlessApp: App {
         }
 
         MenuBarExtra {
-            MenuBarContent(store: store, router: router, net: net, awdl: awdl, power: power, onOpenWindow: openMainWindow)
+            MenuBarContent(store: store, router: router, net: net, awdl: awdl, power: power, lowDisk: lowDisk, onOpenWindow: openMainWindow)
                 .environmentObject(settings)
                 .registerWindowOpener()
         } label: {
-            MenuBarLabel()
+            MenuBarLabel(settings: settings, monitor: lowDisk)
                 .accessibilityIdentifier("menubar.status")
                 .registerWindowOpener()
         }
         .menuBarExtraStyle(.window)
-    }
-}
-
-struct MenuBarLabel: View {
-    var body: some View {
-        if let image = MenuBarIcon.image {
-            Image(nsImage: image)
-        } else {
-            Image(systemName: "leaf.fill")
-        }
     }
 }
 
@@ -120,18 +111,6 @@ extension View {
     func registerWindowOpener() -> some View {
         modifier(WindowOpenerRegistration())
     }
-}
-
-@MainActor
-enum MenuBarIcon {
-    static let image: NSImage? = {
-        guard let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "png"),
-              let image = NSImage(contentsOf: url) else { return nil }
-        image.size = NSSize(width: 18, height: 18)
-        image.isTemplate = true
-        image.accessibilityDescription = "Dustless"
-        return image
-    }()
 }
 
 @MainActor
@@ -207,6 +186,7 @@ final class AutoCloseGate {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        LowDiskMonitor.shared.start()
         Task { await PowerControl.shared.start() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             let visible = NSApp.windows.contains { $0.title == "Dustless" && $0.isVisible }

@@ -105,14 +105,17 @@ enum TestData {
     }
 
     static func settings(_ language: Lang) -> AppSettings {
-        let key = "dustless.language"
-        let original = UserDefaults.standard.object(forKey: key)
+        let keys = ["dustless.language", "dustless.lowDiskGB"]
+        let originals = keys.map { UserDefaults.standard.object(forKey: $0) }
         let settings = AppSettings()
         settings.language = language
-        if let original {
-            UserDefaults.standard.set(original, forKey: key)
-        } else {
-            UserDefaults.standard.removeObject(forKey: key)
+        settings.lowDiskThreshold = .standard
+        for (key, original) in zip(keys, originals) {
+            if let original {
+                UserDefaults.standard.set(original, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
         return settings
     }
