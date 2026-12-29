@@ -11,7 +11,7 @@ struct VolumeCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: Theme.Space.s) {
                 Image(systemName: "internaldrive")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.Palette.textMuted)
                 Text(volume.name)
                     .font(Theme.Font.label)

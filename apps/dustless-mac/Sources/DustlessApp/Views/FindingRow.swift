@@ -49,7 +49,7 @@ struct FindingRow: View {
                 if let reasonText {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Image(systemName: "info.circle")
-                            .font(.system(size: 9))
+                            .font(.subheadline)
                         Text(reasonText)
                             .fixedSize(horizontal: false, vertical: true)
                             .lineLimit(2)

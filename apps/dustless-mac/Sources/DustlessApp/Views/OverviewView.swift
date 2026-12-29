@@ -47,7 +47,7 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(Theme.Palette.accent)
                         .symbolEffect(.bounce, value: reduceMotion ? nil : store.scannedAt)
                     Text(settings.t("reclaimableMetric").uppercased())

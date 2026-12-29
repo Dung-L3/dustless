@@ -61,7 +61,7 @@ struct MemoryProcessRow: View {
 
             if protected {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.Palette.textMuted)
                     .help(settings.t("memoryProtectedHelp"))
                     .accessibilityLabel(settings.t("memoryProtectedHelp"))
@@ -103,7 +103,7 @@ struct MemoryProcessRow: View {
             .accessibilityIdentifier("memory.action.forceStop.\(proc.pid)")
         } label: {
             Image(systemName: "ellipsis.circle")
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.Palette.textMuted)
         }
         .menuStyle(.borderlessButton)
@@ -126,20 +126,22 @@ struct MemoryProcessRow: View {
                         ProgressView().controlSize(.mini).scaleEffect(0.55).frame(width: 11, height: 11)
                     } else {
                         Image(systemName: "stop.circle.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                     }
                     Text(settings.t("memoryStopAction"))
                         .font(Theme.Font.caption)
                 }
-                .foregroundStyle(Theme.Palette.danger)
+                .foregroundStyle(Theme.Palette.textPrimary)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(Theme.Palette.dangerFill, in: .capsule)
+                .background(Theme.Palette.raised, in: .capsule)
+                .overlay(Capsule().stroke(Theme.Palette.hairline, lineWidth: 1))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .help(settings.t("memoryStopNamed", ["name": proc.name]))
             .accessibilityLabel(settings.t("memoryStopNamed", ["name": proc.name]))
+            .accessibilityHint(settings.t("memoryStopHint"))
             .accessibilityIdentifier("memory.stop.\(proc.pid)")
             .disabled(isStopping)
         }

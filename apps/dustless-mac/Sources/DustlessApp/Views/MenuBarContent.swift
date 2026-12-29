@@ -134,7 +134,7 @@ struct MenuBarContent: View {
             Task { await refreshLive() }
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
         }

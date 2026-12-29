@@ -201,15 +201,15 @@ struct SettingsView: View {
             Section {
                 LabeledContent(settings.t("versionLabel")) {
                     Text(appVersion)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.subheadline.monospaced())
                 }
                 LabeledContent(settings.t("buildLabel")) {
                     Text(appBuild)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.subheadline.monospaced())
                 }
                 LabeledContent(settings.t("engineVersionLabel")) {
                     Text(engineVersion ?? "—")
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.subheadline.monospaced())
                         .foregroundStyle(engineVersion == nil ? Color.secondary : Color.primary)
                 }
                 if showsMismatch {

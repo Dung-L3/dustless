@@ -15,7 +15,7 @@ env:
 jobs:
   verify:
     name: verify (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +40,7 @@ jobs:
 
   engine-rs:
     name: engine-rs (macos)
-    runs-on: macos-latest
+    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -66,7 +66,7 @@ jobs:
 
   swift:
     name: swift (macos)
-    runs-on: macos-latest
+    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -166,7 +166,7 @@ jobs:
 
   ui-render:
     name: ui-render (macos)
-    runs-on: macos-latest
+    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","dustless"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

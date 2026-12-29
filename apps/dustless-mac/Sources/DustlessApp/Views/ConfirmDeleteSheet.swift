@@ -43,7 +43,7 @@ struct ConfirmDeleteSheet: View {
                                 if !finding.note.isEmpty {
                                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                                         Image(systemName: "info.circle")
-                                            .font(.system(size: 9))
+                                            .font(.subheadline)
                                         Text(ReasonText.text(finding.note, lang: settings.language))
                                             .fixedSize(horizontal: false, vertical: true)
                                             .lineLimit(nil)
@@ -144,7 +144,7 @@ struct ConfirmDeleteSheet: View {
     private func promise(_ key: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark.shield")
-                .font(.system(size: 9))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(settings.t(key))
                 .font(PanelFont.caption)
@@ -208,7 +208,7 @@ struct CleanupResultCard: View {
             Spacer(minLength: PanelStyle.Space.s)
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.subheadline.weight(.bold))
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
@@ -306,7 +306,7 @@ struct CleanupResultCard: View {
         let status = settings.t(statusKey(for: outcome.status))
         return HStack(alignment: .top, spacing: PanelStyle.Space.m) {
             Image(systemName: symbol(for: outcome.status))
-                .font(.system(size: 11, weight: .bold))
+                .font(.subheadline.weight(.bold))
                 .foregroundStyle(tint(for: outcome.status))
                 .frame(width: 14)
                 .help(settings.t("outcomeStatus", ["status": status]))
