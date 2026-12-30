@@ -134,6 +134,7 @@ enum TestData {
             scannedAt: report == nil ? scannedAt : nil,
             memoryReport: memory,
             diskSpace: space,
+            startupVolume: StartupVolume(total: space.total, available: space.available),
             storageVolumes: [VolumeInfo(name: "Macintosh HD", total: space.total, used: space.used, free: space.available)],
             storageApps: apps,
             storageLargeFiles: files,

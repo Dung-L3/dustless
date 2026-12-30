@@ -24,6 +24,7 @@ final class ScanStore: ObservableObject {
         var lastApply: ApplyReport?
         var memoryReport: MemoryReport?
         var diskSpace: DiskSpace?
+        var startupVolume: StartupVolume?
         var storageVolumes: [VolumeInfo] = []
         var storageApps: [InstalledApp] = []
         var storageLargeFiles: [LargeFile] = []
@@ -43,6 +44,7 @@ final class ScanStore: ObservableObject {
     @Published private(set) var lastApply: ApplyReport?
     @Published private(set) var memoryReport: MemoryReport?
     @Published private(set) var diskSpace: DiskSpace?
+    @Published private(set) var startupVolume: StartupVolume?
     @Published private(set) var engineError: L10nText?
     @Published private(set) var busyMessage: L10nText?
     @Published private(set) var scanPermission: ScanPermission = .none
@@ -83,6 +85,7 @@ final class ScanStore: ObservableObject {
         lastApply = preview.lastApply
         memoryReport = preview.memoryReport
         diskSpace = preview.diskSpace
+        startupVolume = preview.startupVolume
         storageVolumes = preview.storageVolumes
         storageApps = preview.storageApps
         storageLargeFiles = preview.storageLargeFiles
@@ -179,6 +182,7 @@ final class ScanStore: ObservableObject {
         let kept = before.intersection(Set(report.deletable.map(\.id)))
         self.report = report
         self.scannedAt = Date()
+        startupVolume = StartupVolume.read()
         selection = kept
         if keepsApply {
             selectionChange = nil
@@ -280,6 +284,7 @@ final class ScanStore: ObservableObject {
         guard storagePhase != .loading else { return }
         storagePhase = .loading
         storageError = nil
+        startupVolume = StartupVolume.read()
         do {
             _ = try DustlessCLI.resolve()
             let space = DiskSpace.homeVolume()

@@ -237,6 +237,8 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("settings.version.mismatch")
                 }
+                Button(settings.t("onboardingShow")) { showOnboarding(settings) }
+                    .accessibilityIdentifier("settings.onboarding.show")
             } header: {
                 Text(settings.t("about"))
             }
