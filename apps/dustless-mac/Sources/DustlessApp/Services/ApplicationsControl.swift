@@ -19,6 +19,8 @@ final class ApplicationsControl: ObservableObject {
     @Published private(set) var isQuitting = false
     @Published private(set) var error: L10nText?
 
+    let undo = UndoController()
+
     private var resultIsRetrySuccess = false
     private var resultAppMoved = false
     private var resultIncludedRelated = false
@@ -162,6 +164,15 @@ final class ApplicationsControl: ObservableObject {
         resultIncludedRelated = false
         resultUnselectedRelated = false
         resultHasRelated = false
+        undo.clear()
+    }
+
+    func undoMove(store: ScanStore) async {
+        await undo.undo()
+        guard undo.restoredAny else { return }
+        retry = nil
+        await store.fetchStorageApps()
+        await store.fetchStorageVolumes()
     }
 
     func dismissRetry() {
@@ -178,6 +189,7 @@ final class ApplicationsControl: ObservableObject {
         store: ScanStore
     ) {
         result = report
+        undo.offer(report)
         let moved = report.summary.trashed + report.summary.purged
         let failed = report.summary.failed
         resultIsPartial = failed > 0 && moved > 0

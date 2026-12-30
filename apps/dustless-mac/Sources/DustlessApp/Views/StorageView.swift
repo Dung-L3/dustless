@@ -146,6 +146,8 @@ struct StorageView: View {
                 StorageResultCard(
                     report: result.report,
                     title: settings.t(result.titleKey),
+                    undo: control.undo,
+                    onUndo: { Task { await control.undoTrash(store: store) } },
                     onClose: { control.clearResult() }
                 )
                 .frame(maxHeight: 190)

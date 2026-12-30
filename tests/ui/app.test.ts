@@ -329,6 +329,32 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     });
   });
 
+  test("completes the first-run introduction and does not show it again", async () => {
+    await withApp("onboarding", { onboarding: true }, async (app) => {
+      await app.find("onboarding.page.1");
+      await app.find("onboarding.dots");
+      await app.press("onboarding.next");
+      await app.find("onboarding.page.2");
+      expect(await app.exists("onboarding.tier.green")).toBe(true);
+      expect(await app.exists("onboarding.tier.red")).toBe(true);
+      await app.press("onboarding.back");
+      await app.find("onboarding.page.1");
+      await app.press("onboarding.next");
+      await app.press("onboarding.next");
+      await app.find("onboarding.page.3");
+      expect(await app.exists("onboarding.fda.status")).toBe(true);
+      expect(await app.exists("onboarding.fda.open")).toBe(true);
+      await app.press("onboarding.start");
+      await app.waitGone("onboarding.sheet");
+      expect(["true", "1"]).toContain(plistValue(app.prefs, "dustless.onboardingDone"));
+      await app.find("overview.header");
+      await app.pressMenuItem("Show introduction");
+      await app.find("onboarding.sheet");
+      await app.pressKey("escape");
+      await app.waitGone("onboarding.sheet");
+    });
+  });
+
   test("navigates modules through the sidebar and Go menu", async () => {
     await withApp("navigation", {}, async (app) => {
       await app.pressMenuItem("Storage");
@@ -637,6 +663,55 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
           await writeFile(join(dir, "blob"), "x".repeat(8192));
         }
       },
+    );
+  });
+
+  test("cleanup search narrows the rows, keeps hidden selections visible and clears from the keyboard", async () => {
+    await withApp(
+      "cleanup-search-rows",
+      {},
+      async (app) => {
+        const green = join(app.home, ".dustless-e2e", "green");
+        const fail = join(app.home, ".dustless-e2e", "fail");
+        await app.pressMenuItem("Cleanup");
+        await app.find("cleanup.title");
+        await app.click("cleanup.tier.safe");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.find(`cleanup.toggle.${fail}`);
+
+        await app.typeText("cleanup.search", "/gr");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.waitGone(`cleanup.toggle.${fail}`);
+        await app.press("cleanup.selectAll");
+        const one = await app.find("cleanup.selected");
+        expect(String(one.value ?? "")).toMatch(/^1 item selected\b/);
+        expect(await app.exists("cleanup.filter.hidden")).toBe(false);
+
+        await app.typeText("cleanup.search", "/fail");
+        await app.find(`cleanup.toggle.${fail}`);
+        await app.waitGone(`cleanup.toggle.${green}`);
+        const hidden = await app.find("cleanup.filter.hidden");
+        expect(String(hidden.value ?? "")).toBe("1 selected item is hidden by the filter");
+
+        await app.pressKey("escape");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.find(`cleanup.toggle.${fail}`);
+        await app.waitGone("cleanup.filter.hidden");
+        await app.press("cleanup.review");
+        await app.find("confirm.cancel");
+        await app.press("confirm.cancel");
+        await app.waitGone("confirm.cancel");
+
+        await app.click("cleanup.list");
+        await app.pressKey("/");
+        await app.typeText("cleanup.search", "zzz-no-match");
+        await app.find("cleanup.filter.clear");
+        await app.press("cleanup.filter.clear");
+        await app.find(`cleanup.toggle.${green}`);
+        await app.find(`cleanup.toggle.${fail}`);
+        await app.screenshot("cleanup-search-rows");
+      },
+      seedCleanup,
     );
   });
 
@@ -1253,19 +1328,9 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
         await app.find(`memory.group.${fixture.bundlePath}`, 20_000);
         await app.find(`memory.quit.${fixture.bundlePath}`, 10_000);
         await app.press(`memory.quit.${fixture.bundlePath}`);
-        const statusId = `memory.quit.status.${fixture.bundlePath}`;
-        const statusText = async () => {
-          const status = await app.find(statusId, 20_000);
-          return String(status.help ?? status.description ?? "").toLowerCase();
-        };
-        let text = await statusText();
-        const deadline = Date.now() + 20_000;
-        while (!text.includes("still open") && Date.now() < deadline) {
-          await Bun.sleep(250);
-          text = await statusText();
-        }
+        const status = await app.find(`memory.quit.status.${fixture.bundlePath}`, 20_000);
         expect(processAlive(fixture.pid)).toBe(true);
-        expect(text).toContain("still open");
+        expect(String(status.help ?? status.description ?? "").toLowerCase()).toContain("still open");
         await app.screenshot("memory-refuse-quit");
       });
     } finally {

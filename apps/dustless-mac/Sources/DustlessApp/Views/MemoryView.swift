@@ -378,14 +378,15 @@ struct MemoryView: View {
 
 
     private func askToQuit(_ group: ProcessGroup) {
-        guard let target = AppQuit.target(for: group), let path = group.bundlePath else { return }
+        guard let target = AppQuit.target(for: group), group.bundlePath != nil else { return }
         quitting.insert(group.id)
         let accepted = AppQuit.requestQuit(target)
+        let pids = target.apps.map(\.processIdentifier)
         Task {
             var exited = false
             let deadline = Date().addingTimeInterval(8)
             while Date() < deadline {
-                if RunningAppIdentity.running(bundleId: target.bundleID, appPath: path).isEmpty {
+                if AppQuit.allExited(pids) {
                     exited = true
                     break
                 }

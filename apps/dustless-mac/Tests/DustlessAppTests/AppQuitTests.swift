@@ -56,4 +56,15 @@ struct AppQuitTests {
         #expect(!AppQuit.isEligible(facts(bundleID: nil)))
         #expect(!AppQuit.isEligible(facts(bundleID: "")))
     }
+
+    @Test func exitIsProvedByTheProcessIdsThemselves() throws {
+        #expect(!AppQuit.allExited([]))
+        #expect(!AppQuit.allExited([getpid()]))
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+        try child.run()
+        child.waitUntilExit()
+        #expect(AppQuit.allExited([child.processIdentifier]))
+        #expect(!AppQuit.allExited([child.processIdentifier, getpid()]))
+    }
 }

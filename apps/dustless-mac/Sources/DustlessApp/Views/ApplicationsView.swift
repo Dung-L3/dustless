@@ -201,6 +201,8 @@ struct ApplicationsView: View {
                 message: control.resultMessage.map(settings.text),
                 retryTitle: hasRetry ? settings.t("appsRetryRemaining") : nil,
                 onRetry: hasRetry ? { Task { await control.retryRemaining(store: store) } } : nil,
+                undo: control.undo,
+                onUndo: { Task { await control.undoMove(store: store) } },
                 onClose: { control.clearResult() }
             )
             .frame(maxHeight: 260)

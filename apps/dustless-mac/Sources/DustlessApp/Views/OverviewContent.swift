@@ -16,6 +16,15 @@ struct OverviewContent: View {
 
             ScanPermissionNotice(store: store)
 
+            StorageBarView(
+                model: StorageBarModel(
+                    volume: store.startupVolume,
+                    green: store.report?.totals.green.bytes,
+                    yellow: store.report?.totals.yellow.bytes
+                ),
+                scannedAt: store.scannedAt
+            )
+
             if let report = store.report {
                 if blockedCount > 0 || report.unscannableSummary.needsAttention > 0 {
                     attentionCard(report)

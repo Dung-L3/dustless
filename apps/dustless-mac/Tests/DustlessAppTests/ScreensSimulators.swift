@@ -6,6 +6,10 @@ import Testing
 @testable import DustlessApp
 
 extension Screens {
+    static func simulatorScreens() -> [Screen] {
+        [simulatorsCard(), simulatorsStates(), simulatorsSheet(), simulatorsResult(), simulatorsRefused()]
+    }
+
     static func simulatorsCard() -> Screen {
         Screen(
             name: "simulators-card",
