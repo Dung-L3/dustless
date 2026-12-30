@@ -19,6 +19,12 @@ struct ScanPermissionNotice: View {
                         .foregroundStyle(Theme.Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("scan.permission.body")
+                    if !content.waiting {
+                        Text(settings.t(store.fullDiskAccess.titleKey))
+                            .font(Theme.Font.caption)
+                            .foregroundStyle(Theme.Palette.textPrimary)
+                            .accessibilityIdentifier("scan.permission.fda")
+                    }
                 }
                 Spacer(minLength: Theme.Space.s)
                 actions(content)
@@ -103,7 +109,7 @@ struct ScanPermissionNotice: View {
     }
 
     private var settingsButton: some View {
-        Button(settings.t("scanPermissionOpenSettings")) {
+        Button(settings.t(store.fullDiskAccess == .denied ? "onboardingFdaOpen" : "scanPermissionOpenSettings")) {
             openPrivacySettings()
         }
         .buttonStyle(SecondaryButtonStyle())
@@ -111,7 +117,9 @@ struct ScanPermissionNotice: View {
     }
 
     private func openPrivacySettings() {
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
+        let pane = store.fullDiskAccess == .denied ? FullDiskAccess.settingsURL
+            : "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
+        let url = URL(string: pane)
             ?? URL(string: "x-apple.systempreferences:com.apple.preference.security")!
         NSWorkspace.shared.open(url)
     }

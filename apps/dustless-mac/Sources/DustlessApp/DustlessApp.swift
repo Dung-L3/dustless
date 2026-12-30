@@ -1,3 +1,4 @@
+import AppKit
 import DustlessKit
 import SwiftUI
 
@@ -27,7 +28,11 @@ struct DustlessApp: App {
                     AirDropPowerPolicy.shared.start(settings: settings, awdl: awdl)
                     await power.start()
                     login.refresh()
+                    store.refreshFullDiskAccess()
                     await store.rescan()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    store.refreshFullDiskAccess()
                 }
                 .onChange(of: ignores.removals) { _, _ in
                     Task { await store.rescan() }

@@ -31,6 +31,7 @@ final class ScanStore: ObservableObject {
         var selected: Set<String> = []
         var engineError: L10nText?
         var scanPermission: ScanPermission = .none
+        var fullDiskAccess: FullDiskAccess = .unknown
     }
 
     struct SelectionChange {
@@ -48,6 +49,7 @@ final class ScanStore: ObservableObject {
     @Published private(set) var engineError: L10nText?
     @Published private(set) var busyMessage: L10nText?
     @Published private(set) var scanPermission: ScanPermission = .none
+    @Published private(set) var fullDiskAccess: FullDiskAccess = .unknown
     @Published var showingConfirmation = false
     @Published var showingCleanupResult = false
     @Published var selection: Set<String> = []
@@ -77,11 +79,13 @@ final class ScanStore: ObservableObject {
     private(set) var storageFilesLoadedAt: Date?
 
     private var cli: DustlessCLI?
+    private let probe: FullDiskProbe
     private var permissionWaitTask: Task<Void, Never>?
     private var memoryRefreshQueued = false
     private var storageAppsRefreshQueued = false
 
-    init(preview: Preview? = nil) {
+    init(preview: Preview? = nil, probe: FullDiskProbe = .live) {
+        self.probe = probe
         guard let preview else { return }
         report = preview.report
         scannedAt = preview.scannedAt
@@ -95,6 +99,7 @@ final class ScanStore: ObservableObject {
         selection = preview.selected
         engineError = preview.engineError
         scanPermission = preview.scanPermission
+        fullDiskAccess = preview.fullDiskAccess
         phase = preview.report == nil ? .idle : .ready
         memoryPhase = preview.memoryReport == nil ? .idle : .loaded
         storagePhase = .loaded
@@ -140,6 +145,7 @@ final class ScanStore: ObservableObject {
     }
 
     func rescan() async {
+        defer { refreshFullDiskAccess() }
         guard phase != .scanning && phase != .resolvingEngine else { return }
         phase = .resolvingEngine
         engineError = nil
@@ -165,6 +171,10 @@ final class ScanStore: ObservableObject {
             busyMessage = nil
             phase = report == nil ? .idle : .ready
         }
+    }
+
+    func refreshFullDiskAccess() {
+        fullDiskAccess = probe.run()
     }
 
     func dismissPermissionNotice() {
