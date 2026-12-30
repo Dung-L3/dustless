@@ -4,6 +4,8 @@
 
 **A short introduction on first launch, and a startup-disk bar on Overview.** The first time you open Dustless, three pages explain what it does, what the green, yellow and red tiers mean (red is never deleted) and what Full Disk Access changes, using what the last scan actually measured. It can be reopened from Settings or the Help menu. Overview now draws your startup disk as one bar: used by others, reclaimable safe and review-first space from the last scan, and free space, with the exact sizes listed under it. Before a scan the reclaimable part is shown as `—`, and a scan older than a minute says how old it is.
 
+**Low free space now shows in the menu bar.** When the startup disk has less free space than you choose in Settings (Off, 10, 20 or 50 GB; 20 GB by default), the menu bar icon gets an exclamation badge and the popover shows "Only 8.4 GB free on Macintosh HD" with a Review cleanup button that opens Cleanup. Dustless only reads the disk's free space when it starts, when you open the popover, after the Mac wakes and every 15 minutes. It does not scan, start a scan for you or ask for notification permission, and a reading older than 15 minutes says how old it is.
+
 **Memory no longer says an app quit when it did not.** After **Quit**, the row now checks the app's own processes; before, it could report "Asked … to quit" while the app was still open.
 
 Nothing yet.
