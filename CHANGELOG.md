@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Shorter on-screen explanations.** Onboarding, the Cleanup confirm and result sheets, permission notices, the menu bar low-disk strip, Settings, Network and the simulator sheet now say each thing in one short sentence instead of a paragraph, in Vietnamese, English and Chinese. Nothing the app promises was dropped: red items are still never deleted, the Trash line still says the file stays until you empty it, permanent deletion still says it cannot be undone, and Full Disk Access is still described as optional with unreadable folders listed rather than guessed.
+
 **Uninstall no longer proceeds on an app that is still open.** Dustless no longer lets you uninstall an app that is still open, even when macOS briefly fails to report it.
 
 **Tell Dustless to always skip an item.** In Cleanup, each row has a "…" menu (and a right-click menu) with "Always skip this item": the row disappears at once, the totals follow, and the item is never listed or deleted again, even by a rescan or by `apply` naming it. A quiet line under the tabs says how many items your list skipped and links to Settings, where a new "Skipped items" section lists each one with a Remove button. From the command line: `dustless ignore add|remove <rule-id> <path>` and `dustless ignore list`, all with `--json`; the list lives in `~/.config/dustless/ignore.json`. Only paths inside your home folder and off the red list can be added, a corrupt list stops `scan` and `apply` instead of being ignored, and the scan report gained an `ignoredCount` field (`schemaVersion` stays 2).
