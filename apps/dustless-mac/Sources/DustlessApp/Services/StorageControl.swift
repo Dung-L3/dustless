@@ -27,6 +27,8 @@ final class StorageControl: ObservableObject {
     @Published private(set) var actionErrorTitleKey = ""
     @Published private(set) var actionError: L10nText?
 
+    let undo = UndoController()
+
     private var nextAlert: (titleKey: String, message: L10nText)?
 
     func trash(_ file: LargeFile, store: ScanStore) async {
@@ -37,6 +39,7 @@ final class StorageControl: ObservableObject {
             let cli = try DustlessCLI.resolve()
             let report = try await cli.deleteLargeFile(path: file.path)
             result = StorageResult(report: report, titleKey: "largeFilesTrashed")
+            undo.offer(report)
             sheet = nil
             store.removeStorageFile(atPath: file.path)
         } catch {
@@ -46,7 +49,15 @@ final class StorageControl: ObservableObject {
 
     func dismissError() { actionError = nil }
 
-    func clearResult() { result = nil }
+    func clearResult() {
+        result = nil
+        undo.clear()
+    }
+
+    func undoTrash(store: ScanStore) async {
+        await undo.undo()
+        if undo.restoredAny { await store.fetchStorageFiles() }
+    }
 
     func presentNext() {
         guard let alert = nextAlert else { return }

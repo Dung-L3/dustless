@@ -5,7 +5,11 @@ import DustlessKit
 @Suite("hosted renders")
 struct HostedRenderTests {
     @Test @MainActor func rendersTheControlsTheImageRendererCannot() throws {
-        let names = ["menubar", "overview", "cleanup", "storage", "memory", "settings-skipped-empty", "settings-skipped", "cleanup-skip"]
+        let names = [
+            "menubar", "overview", "cleanup", "storage", "memory",
+            "settings-skipped-empty", "settings-skipped", "cleanup-skip",
+            "cleanup-filtered", "cleanup-no-results", "cleanup-hidden-selection",
+        ]
         var written = 0
         for name in names {
             let screen = try Screens.named(name)

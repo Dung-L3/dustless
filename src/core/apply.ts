@@ -27,12 +27,13 @@ const TOOL_PATTERNS: { tool: string; pattern: RegExp }[] = [
   { tool: "mvn", pattern: /(^|[\s/\\])mvnw?(\s|$)|org\.codehaus\.plexus\.classworlds/ },
   { tool: "jetbrains", pattern: /\.app\/contents\/macos\/(idea|studio|pycharm|webstorm|goland|clion|rubymine|phpstorm|rider|datagrip|appcode)(\s|$)/ },
   { tool: "vscode", pattern: /visual studio code[^/]*\.app\/contents\/macos\// },
+  { tool: "simulator", pattern: /\.app\/contents\/macos\/simulator(\s|$)/ },
   { tool: "npm", pattern: /(^|[\s/\\])npm(-cli)?(\.[cm]?js)?([\s/\\]|$)/ },
 ];
 
 
 type ProcessEntry = { name: string; tools: Set<string> };
-type Listing = { entries: ProcessEntry[] };
+export type Listing = { entries: ProcessEntry[] };
 
 function processName(name: string): string {
   return basename(name.replace(/\\/g, "/").trim().toLowerCase()).replace(/\.exe$/, "");
@@ -232,7 +233,7 @@ async function remove(path: string, beforeDelete?: () => void | Promise<void>): 
   return null;
 }
 
-async function runningCommands(): Promise<Listing | null> {
+export async function runningCommands(): Promise<Listing | null> {
   const posix = await exec("ps", ["-Ao", "args="]);
   if (posix.code === 0) {
     const entries = parseListing(posix.out, false);
@@ -246,7 +247,7 @@ async function runningCommands(): Promise<Listing | null> {
   return null;
 }
 
-function parseListing(out: string, csv: boolean): ProcessEntry[] {
+export function parseListing(out: string, csv: boolean): ProcessEntry[] {
   return out
     .split("\n")
     .map((line) => (csv ? line.trim().match(/^"([^"]+)"/)?.[1] ?? "" : line.trim()))

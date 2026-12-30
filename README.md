@@ -213,6 +213,8 @@ Every command below is implemented in `src/cli.ts`.
 | `dustless ignore remove <rule-id> <path>` | Stop skipping an item. Removing an entry that is not there changes nothing. |
 | `dustless ignore list` | Print the skip list with each rule's description. |
 | `dustless doctor` | Platform, home, config dir, rule count, total/free bytes, readability of key paths, Full Disk Access check. |
+| `dustless simulators` | List the iOS, watchOS, tvOS and visionOS simulator devices whose runtime is no longer installed (`isAvailable` false in `xcrun simctl list devices -j`), with the size of each device folder under `~/Library/Developer/CoreSimulator/Devices`. Read-only; macOS only. `--json` prints name, UDID, runtime, state, path and bytes. Exit code `1` when `xcrun` is missing or fails. |
+| `dustless simulators --delete-unavailable --confirm` | Run `xcrun simctl delete unavailable`, then check each listed device folder and report it as `deleted`, `still-present` or `failed`; freed bytes count only devices that are gone. Refuses without `--confirm`, and while Simulator.app is running or cannot be checked. Exit code `1` unless every device is gone. |
 | `dustless mcp` | Serve MCP over stdio for an AI agent. See [docs/MCP.md](docs/MCP.md). |
 | `dustless version` | Print `0.7.0`. `dustless help`, and a bare `dustless`, print usage. |
 

@@ -35,6 +35,10 @@ extension Screens {
         )
     }
 
+    static func ignoreScreens() -> [Screen] {
+        [cleanupSkip(), settingsSkippedEmpty(), settingsSkipped()]
+    }
+
     static func settingsSkippedEmpty() -> Screen {
         skippedSettings(name: "settings-skipped-empty", height: 170, entries: [])
     }

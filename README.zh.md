@@ -195,6 +195,8 @@ macOS 的 TCC 会对所有没有完全磁盘访问权限的进程隐藏某些目
 | `dustless ignore remove <rule-id> <path>` | 不再跳过某个条目。移除一个不存在的条目不会有任何变化。 |
 | `dustless ignore list` | 打印跳过列表及每条规则的描述。 |
 | `dustless doctor` | 平台、主目录、配置目录、规则数量、总容量/剩余容量、关键路径可读性、Full Disk Access 检查。 |
+| `dustless simulators` | 列出运行时已不再安装的 iOS、watchOS、tvOS 和 visionOS 模拟器设备（`xcrun simctl list devices -j` 中 `isAvailable` 为 false），并给出每个设备在 `~/Library/Developer/CoreSimulator/Devices` 下文件夹的大小。只读；仅支持 macOS。`--json` 输出名称、UDID、运行时、状态、路径和字节数。`xcrun` 缺失或失败时退出 `1`。 |
+| `dustless simulators --delete-unavailable --confirm` | 运行 `xcrun simctl delete unavailable`，然后检查每个已列出设备的文件夹，并报告为 `deleted`、`still-present` 或 `failed`；释放的字节只统计已消失的设备。缺少 `--confirm`、Simulator.app 正在运行或无法确认时拒绝执行。除非所有设备都已消失，否则退出 `1`。 |
 | `dustless mcp` | 通过 stdio 提供 MCP 服务供 AI agent 使用。见 [docs/MCP.md](docs/MCP.md)。 |
 | `dustless version` | 打印 `0.7.0`。`dustless help` 以及直接运行 `dustless` 都会打印用法。 |
 

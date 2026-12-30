@@ -12,6 +12,7 @@ struct DustlessApp: App {
     @StateObject private var ignores = IgnoreControl.shared
     @StateObject private var net = NetControl()
     @StateObject private var router = AppRouter()
+    @StateObject private var lowDisk = LowDiskMonitor.shared
 
     var body: some Scene {
         WindowGroup("Dustless", id: "main") {
@@ -45,6 +46,10 @@ struct DustlessApp: App {
                     .disabled(store.isBusy)
                     .accessibilityIdentifier("menu.scan")
             }
+            CommandGroup(replacing: .help) {
+                Button(settings.t("onboardingShow")) { showOnboarding(settings) }
+                    .accessibilityIdentifier("menu.help.onboarding")
+            }
             CommandMenu(settings.t("goMenu")) {
                 ForEach(Module.allCases) { module in
                     Button(settings.t(module.titleKey)) { router.select(module) }
@@ -60,25 +65,15 @@ struct DustlessApp: App {
         }
 
         MenuBarExtra {
-            MenuBarContent(store: store, router: router, net: net, awdl: awdl, power: power, onOpenWindow: openMainWindow)
+            MenuBarContent(store: store, router: router, net: net, awdl: awdl, power: power, lowDisk: lowDisk, onOpenWindow: openMainWindow)
                 .environmentObject(settings)
                 .registerWindowOpener()
         } label: {
-            MenuBarLabel()
+            MenuBarLabel(settings: settings, monitor: lowDisk)
                 .accessibilityIdentifier("menubar.status")
                 .registerWindowOpener()
         }
         .menuBarExtraStyle(.window)
-    }
-}
-
-struct MenuBarLabel: View {
-    var body: some View {
-        if let image = MenuBarIcon.image {
-            Image(nsImage: image)
-        } else {
-            Image(systemName: "leaf.fill")
-        }
     }
 }
 
@@ -127,15 +122,9 @@ extension View {
 }
 
 @MainActor
-enum MenuBarIcon {
-    static let image: NSImage? = {
-        guard let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "png"),
-              let image = NSImage(contentsOf: url) else { return nil }
-        image.size = NSSize(width: 18, height: 18)
-        image.isTemplate = true
-        image.accessibilityDescription = "Dustless"
-        return image
-    }()
+func showOnboarding(_ settings: AppSettings) {
+    settings.showingOnboarding = true
+    openMainWindow()
 }
 
 @MainActor
@@ -211,6 +200,7 @@ final class AutoCloseGate {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        LowDiskMonitor.shared.start()
         Task { await PowerControl.shared.start() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             let visible = NSApp.windows.contains { $0.title == "Dustless" && $0.isVisible }
@@ -285,6 +275,9 @@ struct RootView: View {
                 onCancel: { store.showingConfirmation = false },
                 onConfirm: { Task { await store.clean() } }
             )
+        }
+        .sheet(isPresented: $settings.showingOnboarding) {
+            OnboardingSheet(store: store)
         }
     }
 

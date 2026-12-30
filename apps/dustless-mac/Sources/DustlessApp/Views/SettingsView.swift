@@ -95,6 +95,24 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                Picker(settings.t("settings.lowDisk.title"), selection: $settings.lowDiskThreshold) {
+                    ForEach(LowDiskThreshold.allCases) { option in
+                        Text(settings.t(option.titleKey)).tag(option)
+                    }
+                }
+                .accessibilityLabel(settings.t("settings.lowDisk.title"))
+                .help(settings.t("settings.lowDisk.footer"))
+                .accessibilityIdentifier("settings.lowDisk")
+            } header: {
+                Text(settings.t("storage"))
+            } footer: {
+                Text(settings.t("settings.lowDisk.footer"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if power.hasBattery {
                 Section {
                     Toggle(isOn: Binding(
@@ -222,6 +240,8 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("settings.version.mismatch")
                 }
+                Button(settings.t("onboardingShow")) { showOnboarding(settings) }
+                    .accessibilityIdentifier("settings.onboarding.show")
             } header: {
                 Text(settings.t("about"))
             }

@@ -197,6 +197,8 @@ Mọi lệnh dưới đây đều được implement trong `src/cli.ts`.
 | `dustless ignore remove <rule-id> <path>` | Ngừng bỏ qua một mục. Gỡ một mục không có trong danh sách thì không đổi gì. |
 | `dustless ignore list` | In danh sách bỏ qua kèm mô tả của từng rule. |
 | `dustless doctor` | Nền tảng, home, thư mục config, số rule, tổng/trống, khả năng đọc các path chính, kiểm tra Full Disk Access. |
+| `dustless simulators` | Liệt kê các thiết bị simulator iOS, watchOS, tvOS và visionOS mà runtime không còn được cài (`isAvailable` là false trong `xcrun simctl list devices -j`), kèm kích thước thư mục của từng thiết bị dưới `~/Library/Developer/CoreSimulator/Devices`. Chỉ đọc; chỉ chạy trên macOS. `--json` in tên, UDID, runtime, trạng thái, đường dẫn và số byte. Thoát `1` khi thiếu `xcrun` hoặc nó lỗi. |
+| `dustless simulators --delete-unavailable --confirm` | Chạy `xcrun simctl delete unavailable`, rồi kiểm tra thư mục của từng thiết bị đã liệt kê và báo `deleted`, `still-present` hoặc `failed`; số byte giải phóng chỉ tính các thiết bị đã mất. Từ chối khi thiếu `--confirm`, và khi Simulator.app đang chạy hoặc không kiểm tra được. Thoát `1` trừ khi mọi thiết bị đều đã mất. |
 | `dustless mcp` | Phục vụ MCP qua stdio cho AI agent. Xem [docs/MCP.md](docs/MCP.md). |
 | `dustless version` | In `0.7.0`. `dustless help`, và gõ `dustless` trần, in hướng dẫn dùng. |
 

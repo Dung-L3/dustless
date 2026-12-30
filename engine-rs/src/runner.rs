@@ -28,6 +28,10 @@ fn drain<R: Read + Send + 'static>(stream: Option<R>) -> thread::JoinHandle<Stri
 }
 
 pub fn system_run(cmd: &str, args: &[&str]) -> RunResult {
+    system_run_for(cmd, args, TIMEOUT)
+}
+
+pub fn system_run_for(cmd: &str, args: &[&str], timeout: Duration) -> RunResult {
     let spawned = Command::new(cmd).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
     let mut child = match spawned {
         Ok(child) => child,
@@ -39,7 +43,7 @@ pub fn system_run(cmd: &str, args: &[&str]) -> RunResult {
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
-            Ok(None) if started.elapsed() >= TIMEOUT => {
+            Ok(None) if started.elapsed() >= timeout => {
                 let _ = child.kill();
                 let _ = child.wait();
                 break None;

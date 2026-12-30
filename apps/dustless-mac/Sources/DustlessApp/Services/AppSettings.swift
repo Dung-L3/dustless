@@ -26,6 +26,8 @@ final class AppSettings: ObservableObject {
         static let appearance = "dustless.appearance"
         static let showInDock = "dustless.showInDock"
         static let autoAirDropOnBattery = "dustless.autoAirDropOnBattery"
+        static let onboardingDone = "dustless.onboardingDone"
+        static let lowDiskGB = "dustless.lowDiskGB"
     }
 
     private let store = SettingsStore()
@@ -52,6 +54,16 @@ final class AppSettings: ObservableObject {
         didSet { store.set(autoAirDropOnBattery, forKey: Key.autoAirDropOnBattery) }
     }
 
+    @Published var showingOnboarding: Bool {
+        didSet {
+            if !showingOnboarding { store.set(true, forKey: Key.onboardingDone) }
+        }
+    }
+
+    @Published var lowDiskThreshold: LowDiskThreshold {
+        didSet { store.set(lowDiskThreshold.rawValue, forKey: Key.lowDiskGB) }
+    }
+
     init() {
         let stored = store.string(Key.language)
         language = stored.flatMap(Lang.init(rawValue:))
@@ -60,6 +72,9 @@ final class AppSettings: ObservableObject {
         appearance = storedAppearance.flatMap(AppAppearance.init(rawValue:)) ?? .system
         showInDock = store.object(Key.showInDock) as? Bool ?? true
         autoAirDropOnBattery = store.object(Key.autoAirDropOnBattery) as? Bool ?? false
+        showingOnboarding = !(store.object(Key.onboardingDone) as? Bool ?? false)
+        lowDiskThreshold = (store.object(Key.lowDiskGB) as? Int).flatMap(LowDiskThreshold.init(rawValue:))
+            ?? LowDiskThreshold.standard
         applyAppearance()
         applyActivationPolicy()
     }

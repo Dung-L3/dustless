@@ -48,6 +48,7 @@ export type LaunchOptions = {
   denyKill?: boolean;
   language?: "en" | "vi" | "zh";
   appearance?: "system" | "light" | "dark";
+  onboarding?: boolean;
 };
 
 export type Seed = (app: UiApp) => Promise<void> | void;
@@ -242,8 +243,13 @@ export class UiApp {
     await writeFile(join(this.outside, "canary.txt"), "dustless-ui-canary\n");
     await writeFile(
       this.prefs,
-      preferencesPlist(this.launchOptions.language ?? "en", this.launchOptions.appearance),
+      preferencesPlist(
+        this.launchOptions.language ?? "en",
+        this.launchOptions.appearance,
+        this.launchOptions.onboarding ?? false,
+      ),
     );
+    await writeFile(join(this.root, "simctl.json"), JSON.stringify({ devices: {} }));
     await writeFile(join(this.root, "sudoers", "dustless-net"), "");
     await writeFile(join(this.root, "sudoers", "dustless-awdl"), "");
   }
@@ -263,6 +269,7 @@ export class UiApp {
       ...(this.launchOptions.denyKill ? { DUSTLESS_E2E_DENY_KILL: "1" } : {}),
       DUSTLESS_UI_TESTING: "1",
       DUSTLESS_APPS_DIRS: join(this.home, "Applications"),
+      DUSTLESS_SIMCTL_FIXTURE: join(this.root, "simctl.json"),
       PATH: process.env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin",
     };
     if (this.launchOptions.intercepted) {
@@ -283,6 +290,10 @@ export class UiApp {
     if (!this.pid) throw new Error("failed to launch DustlessE2E");
     this.captureOutput();
     try {
+      if (this.launchOptions.onboarding) {
+        await this.find("onboarding.sheet", 30_000);
+        return;
+      }
       await this.find("toolbar.scan", 30_000);
       await this.find("overview.header", 30_000);
       await this.find("sidebar.module.overview", 30_000);
@@ -491,13 +502,14 @@ export class UiApp {
   }
 }
 
-function preferencesPlist(language: string, appearance?: string): string {
+function preferencesPlist(language: string, appearance: string | undefined, onboarding: boolean): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>dustless.language</key><string>${language}</string>
   ${appearance ? `<key>dustless.appearance</key><string>${appearance}</string>` : ""}
+  ${onboarding ? "" : "<key>dustless.onboardingDone</key><true/>"}
 </dict>
 </plist>
 `;

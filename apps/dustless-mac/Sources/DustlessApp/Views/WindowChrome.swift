@@ -222,6 +222,7 @@ struct SearchField: View {
     let placeholder: String
     @Binding var text: String
     var identifier: String? = nil
+    var focus: FocusState<Bool>.Binding? = nil
 
     @EnvironmentObject private var settings: AppSettings
 
@@ -238,6 +239,7 @@ struct SearchField: View {
                 .help(placeholder)
                 .accessibilityLabel(placeholder)
                 .axID(identifier)
+                .modifier(OptionalFocus(binding: focus))
 
             if !text.isEmpty {
                 Button {
@@ -258,6 +260,18 @@ struct SearchField: View {
         .overlay {
             RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                 .stroke(Theme.Palette.hairline, lineWidth: 1)
+        }
+    }
+}
+
+private struct OptionalFocus: ViewModifier {
+    let binding: FocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let binding {
+            content.focused(binding)
+        } else {
+            content
         }
     }
 }

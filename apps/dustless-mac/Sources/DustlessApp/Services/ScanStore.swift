@@ -24,6 +24,7 @@ final class ScanStore: ObservableObject {
         var lastApply: ApplyReport?
         var memoryReport: MemoryReport?
         var diskSpace: DiskSpace?
+        var startupVolume: StartupVolume?
         var storageVolumes: [VolumeInfo] = []
         var storageApps: [InstalledApp] = []
         var storageLargeFiles: [LargeFile] = []
@@ -43,6 +44,7 @@ final class ScanStore: ObservableObject {
     @Published private(set) var lastApply: ApplyReport?
     @Published private(set) var memoryReport: MemoryReport?
     @Published private(set) var diskSpace: DiskSpace?
+    @Published private(set) var startupVolume: StartupVolume?
     @Published private(set) var engineError: L10nText?
     @Published private(set) var busyMessage: L10nText?
     @Published private(set) var scanPermission: ScanPermission = .none
@@ -53,6 +55,7 @@ final class ScanStore: ObservableObject {
     @Published var findingsQuery = ""
     @Published private(set) var skipFailures: [String: L10nText] = [:]
     @Published private(set) var skipping: Set<String> = []
+    @Published var sizeFilter: SizeFilter = .any
 
     @Published private(set) var memoryPhase: LoadPhase = .idle
     private(set) var memoryLoadedAt: Date?
@@ -85,6 +88,7 @@ final class ScanStore: ObservableObject {
         lastApply = preview.lastApply
         memoryReport = preview.memoryReport
         diskSpace = preview.diskSpace
+        startupVolume = preview.startupVolume
         storageVolumes = preview.storageVolumes
         storageApps = preview.storageApps
         storageLargeFiles = preview.storageLargeFiles
@@ -182,6 +186,7 @@ final class ScanStore: ObservableObject {
         self.report = report
         self.scannedAt = Date()
         skipFailures = [:]
+        startupVolume = StartupVolume.read()
         selection = kept
         if keepsApply {
             selectionChange = nil
@@ -260,14 +265,25 @@ final class ScanStore: ObservableObject {
         }
     }
 
-    func selectAll(in tab: TierTab) {
-        guard let report else { return }
-        selection.formUnion(tab.findings(in: report).filter(\.isDeletableByEngine).map(\.id))
+    var cleanupFilter: CleanupFilter {
+        CleanupFilter(query: findingsQuery, size: sizeFilter)
     }
 
-    func selectNone(in tab: TierTab) {
+    func clearFilters() {
+        findingsQuery = ""
+        sizeFilter = .any
+    }
+
+    func selectAll(in tab: TierTab, filter: CleanupFilter = CleanupFilter(), lang: Lang = .en) {
         guard let report else { return }
-        selection.subtract(tab.findings(in: report).filter(\.isDeletableByEngine).map(\.id))
+        let visible = filter.apply(tab.findings(in: report), lang: lang)
+        selection.formUnion(visible.filter(\.isDeletableByEngine).map(\.id))
+    }
+
+    func selectNone(in tab: TierTab, filter: CleanupFilter = CleanupFilter(), lang: Lang = .en) {
+        guard let report else { return }
+        let visible = filter.apply(tab.findings(in: report), lang: lang)
+        selection.subtract(visible.filter(\.isDeletableByEngine).map(\.id))
     }
 
     func fetchMemory() async {
@@ -305,6 +321,7 @@ final class ScanStore: ObservableObject {
         guard storagePhase != .loading else { return }
         storagePhase = .loading
         storageError = nil
+        startupVolume = StartupVolume.read()
         do {
             _ = try DustlessCLI.resolve()
             let space = DiskSpace.homeVolume()
