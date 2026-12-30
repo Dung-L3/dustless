@@ -12,6 +12,7 @@ struct DetailView: View {
     @State private var collapsed: Set<String> = []
     @State private var cursor: String?
     @FocusState private var listFocused: Bool
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -91,12 +92,15 @@ struct DetailView: View {
 
     private func tierContent(_ report: ScanReport) -> some View {
         let allItems = store.tierTab.findings(in: report)
-        let filteredItems = filteredFindings(allItems)
+        let filteredItems = store.cleanupFilter.apply(allItems, lang: settings.language)
+        let hiddenSelected = CleanupFilter.hiddenSelectedCount(selected: store.selectedFindings, visible: filteredItems)
 
         return VStack(spacing: 0) {
-            HStack {
+            HStack(spacing: Theme.Space.s) {
                 TierPillBar(store: store)
-                Spacer(minLength: 0)
+                Spacer(minLength: Theme.Space.s)
+                CleanupSizeMenu(store: store)
+                searchField(firstItemId: CleanupItem.visible(RuleGroup.make(filteredItems), collapsed: collapsed).first?.id)
             }
             .padding(.horizontal, Theme.Space.page)
             .padding(.top, Theme.Space.s)
@@ -116,23 +120,21 @@ struct DetailView: View {
                     .foregroundStyle(Theme.Palette.textMuted)
                 Spacer(minLength: Theme.Space.s)
                 if store.tierTab != .locked && !allItems.isEmpty {
-                    Button(settings.t("selectAll")) { store.selectAll(in: store.tierTab) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(store.isBusy)
-                        .accessibilityIdentifier("cleanup.selectAll")
-                    Button(settings.t("selectNone")) { store.selectNone(in: store.tierTab) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(store.isBusy)
-                        .accessibilityIdentifier("cleanup.selectNone")
+                    Button(settings.t("selectAll")) {
+                        store.selectAll(in: store.tierTab, filter: store.cleanupFilter, lang: settings.language)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(store.isBusy)
+                    .accessibilityIdentifier("cleanup.selectAll")
+                    Button(settings.t("selectNone")) {
+                        store.selectNone(in: store.tierTab, filter: store.cleanupFilter, lang: settings.language)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(store.isBusy)
+                    .accessibilityIdentifier("cleanup.selectNone")
                 }
-                SearchField(
-                    placeholder: settings.t("searchFindings"),
-                    text: $store.findingsQuery,
-                    identifier: "cleanup.search"
-                )
-                .frame(maxWidth: 250)
             }
             .padding(.horizontal, Theme.Space.page)
             .padding(.vertical, Theme.Space.s)
@@ -141,7 +143,14 @@ struct DetailView: View {
                 .opacity(listOpacity)
 
             Divider().overlay(Theme.Palette.hairline)
-            actionBar
+            actionBar(hiddenSelected: hiddenSelected)
+        }
+        .background {
+            Button("") { searchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
         }
         .animation(Motion.gated(reduceMotion, Motion.section), value: store.showingCleanupResult)
         .onChange(of: store.scannedAt) { _, _ in
@@ -155,8 +164,8 @@ struct DetailView: View {
             TierEmptyView(tab: store.tierTab, isBusy: store.isBusy, scanLabel: scanLabel) {
                 Task { await store.rescan() }
             }
-        } else if filtered.isEmpty && !store.findingsQuery.isEmpty {
-            NoMatchesView()
+        } else if filtered.isEmpty && store.cleanupFilter.isActive {
+            CleanupNoResultsView { store.clearFilters() }
         } else {
             let groups = RuleGroup.make(filtered)
             let items = CleanupItem.visible(groups, collapsed: collapsed)
@@ -190,6 +199,7 @@ struct DetailView: View {
                 .onKeyPress(.downArrow) { moveCursor(1, in: items, proxy: proxy) }
                 .onKeyPress(.upArrow) { moveCursor(-1, in: items, proxy: proxy) }
                 .onKeyPress(.space) { activateCursor(in: items) }
+                .onKeyPress("/") { focusSearch() }
                 .onKeyPress(.leftArrow) { setCursorGroup(expanded: false, in: items) }
                 .onKeyPress(.rightArrow) { setCursorGroup(expanded: true, in: items) }
                 .accessibilityIdentifier("cleanup.list")
@@ -291,14 +301,29 @@ struct DetailView: View {
         withAnimation(.easeOut(duration: 0.18)) { listOpacity = 1 }
     }
 
-    private func filteredFindings(_ items: [Finding]) -> [Finding] {
-        guard !store.findingsQuery.isEmpty else { return items }
-        let query = store.findingsQuery.lowercased()
-        return items.filter { finding in
-            finding.ruleId.lowercased().contains(query) ||
-            finding.path.lowercased().contains(query) ||
-            RuleText.description(of: finding, lang: settings.language).lowercased().contains(query)
+    private func searchField(firstItemId: String?) -> some View {
+        SearchField(
+            placeholder: settings.t("searchFindings"),
+            text: $store.findingsQuery,
+            identifier: "cleanup.search",
+            focus: $searchFocused
+        )
+        .frame(minWidth: 140, maxWidth: 250)
+        .onKeyPress(.escape) {
+            store.findingsQuery = ""
+            listFocused = true
+            return .handled
         }
+        .onKeyPress(.downArrow) {
+            if let firstItemId { cursor = firstItemId }
+            listFocused = true
+            return .handled
+        }
+    }
+
+    private func focusSearch() -> KeyPress.Result {
+        searchFocused = true
+        return .handled
     }
 
     private func sectionCount(shown: Int, total: Int) -> String {
@@ -306,7 +331,7 @@ struct DetailView: View {
         return settings.t("filterShowing", ["shown": "\(shown)", "total": "\(total)"])
     }
 
-    private var actionBar: some View {
+    private func actionBar(hiddenSelected: Int) -> some View {
         HStack(spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.selectedBytes > 0
@@ -328,6 +353,13 @@ struct DetailView: View {
                     Text(settings.t("lockedExcluded", ["count": settings.lockedCount(store.selectedLockedCount)]))
                         .font(Theme.Font.caption)
                         .foregroundStyle(Theme.Palette.textMuted)
+                }
+                if hiddenSelected > 0 {
+                    Text(settings.count(hiddenSelected, "filterHiddenOne", "filterHiddenMany"))
+                        .font(Theme.Font.caption)
+                        .foregroundStyle(Theme.Palette.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("cleanup.filter.hidden")
                 }
                 if let change = store.selectionChange {
                     Text(settings.t("selectionChanged", [
@@ -381,26 +413,6 @@ struct TierEmptyView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cleanup.empty")
-    }
-}
-
-struct NoMatchesView: View {
-    @EnvironmentObject private var settings: AppSettings
-
-    var body: some View {
-        VStack(spacing: Theme.Space.m) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 28, weight: .light))
-                .foregroundStyle(Theme.Palette.textMuted)
-            Text(settings.t("noMatches"))
-                .font(Theme.Font.body)
-                .foregroundStyle(Theme.Palette.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 420)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("cleanup.noMatches")
     }
 }
 

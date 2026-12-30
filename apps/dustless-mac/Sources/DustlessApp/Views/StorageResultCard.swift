@@ -7,6 +7,8 @@ struct StorageResultCard: View {
     var message: String? = nil
     var retryTitle: String? = nil
     var onRetry: (() -> Void)? = nil
+    var undo: UndoController? = nil
+    var onUndo: (() -> Void)? = nil
     let onClose: () -> Void
 
     @EnvironmentObject private var settings: AppSettings
@@ -21,6 +23,18 @@ struct StorageResultCard: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("storage.result.message")
+            }
+
+            if report.purgedCount > 0 {
+                Text(settings.t("permanentPurged", ["count": settings.pathCount(report.purgedCount)]))
+                    .font(PanelFont.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("storage.result.permanent")
+            }
+
+            if let undo, let onUndo {
+                UndoStrip(undo: undo, onUndo: onUndo)
             }
 
             ScrollView {
