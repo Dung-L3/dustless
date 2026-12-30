@@ -5,6 +5,7 @@ import { args, errorOut, fail, flag, flushStdout, HELP, unknownFlag, VERSION } f
 import { runDoctor } from "./cli/doctor.ts";
 import { runAwdl, runNet } from "./cli/net.ts";
 import { runPower } from "./cli/power.ts";
+import { runSimulators } from "./cli/simulators.ts";
 import { runRule } from "./cli/rule.ts";
 import { runApply, runScan } from "./cli/scan.ts";
 import { runApps, runLargeFiles } from "./cli/storage.ts";
@@ -28,6 +29,7 @@ async function main(): Promise<number> {
   if (command === "net") return await runNet();
   if (command === "awdl") return await runAwdl();
   if (command === "power") return await runPower();
+  if (command === "simulators") return await runSimulators();
   if (command === "mcp") {
     await serveMcp();
     return 0;

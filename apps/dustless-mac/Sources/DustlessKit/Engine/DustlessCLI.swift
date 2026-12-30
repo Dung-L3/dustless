@@ -265,6 +265,17 @@ public struct DustlessCLI: Sendable {
         try await decode(PowerPrivilege.self, from: run(["power", "--print-privilege", "--json"]))
     }
 
+    public func simulators() async throws -> SimulatorReport {
+        try await decode(SimulatorReport.self, from: run(["simulators", "--json"]))
+    }
+
+    public func deleteUnavailableSimulators() async throws -> SimulatorReport {
+        try await decode(
+            SimulatorReport.self,
+            from: run(["simulators", "--delete-unavailable", "--confirm", "--json"])
+        )
+    }
+
     public func net() async throws -> NetReport {
         try await decode(NetReport.self, from: run(["net", "--advanced", "--json"]))
     }

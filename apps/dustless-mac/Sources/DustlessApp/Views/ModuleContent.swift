@@ -30,6 +30,7 @@ struct ModuleContent: View {
                 ) {
                     Task { await store.rescan() }
                 }
+                SimulatorCleanupSection(scannedAt: store.scannedAt, isBusy: store.isBusy)
                 DetailView(store: store) { store.showingConfirmation = true }
             }
         case .storage:
