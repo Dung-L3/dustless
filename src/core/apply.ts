@@ -3,6 +3,7 @@ import { basename, parse, resolve } from "node:path";
 import type { ApplyOutcome, ApplyReport, Finding, Reason, Rule, ScanReport, TierChoice } from "../types.ts";
 import { SCHEMA_VERSION } from "../types.ts";
 import { isHomeOrAncestor, isRed, pathsForRule, patternsVerdict, realGuard, refusalCode, platform } from "./paths.ts";
+import { isIgnored, loadIgnores, type IgnoreEntry } from "./ignore.ts";
 import { loadRules } from "./rules.ts";
 import { accountedBytes, exec, freeSpace, treeUsage } from "./space.ts";
 import { verify } from "./verify/index.ts";
@@ -49,6 +50,7 @@ type Options = {
 export async function apply(report: ScanReport, opts: Options = {}): Promise<ApplyReport> {
   const started = Date.now();
   const rules = new Map((await loadRules()).map((rule) => [rule.id, rule]));
+  const ignores = await loadIgnores();
   let listing: Listing | null | undefined;
   const busy = async (): Promise<Listing | null> => {
     if (listing === undefined) listing = await runningCommands();
@@ -56,7 +58,7 @@ export async function apply(report: ScanReport, opts: Options = {}): Promise<App
   };
   const outcomes: ApplyOutcome[] = [];
   for (const finding of report.findings) {
-    outcomes.push(await run(finding, opts, rules, busy));
+    outcomes.push(await run(finding, opts, rules, busy, ignores));
   }
   const freeAfter = await freeSpace();
   const deleted = outcomes.filter((outcome) => outcome.status === "deleted");
@@ -76,6 +78,7 @@ async function run(
   opts: Options,
   rules: Map<string, Rule>,
   busy: () => Promise<Listing | null>,
+  ignores: readonly IgnoreEntry[],
 ): Promise<ApplyOutcome> {
   const target = resolve(finding.path);
   const outcome: ApplyOutcome = {
@@ -90,6 +93,10 @@ async function run(
   if (guard) {
     outcome.status = "failed";
     outcome.detail = guard;
+    return outcome;
+  }
+  if (isIgnored(ignores, finding.ruleId, target)) {
+    outcome.detail = { code: "ignored" };
     return outcome;
   }
   if (finding.blocked) {

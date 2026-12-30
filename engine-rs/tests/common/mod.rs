@@ -151,6 +151,7 @@ pub fn report(findings: Vec<Finding>) -> ScanReport {
         scanned_ms: 0,
         unscannable: Vec::new(),
         unscannable_summary: UnscannableSummary::default(),
+        ignored_count: 0,
     }
 }
 

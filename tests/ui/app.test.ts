@@ -1125,6 +1125,41 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     );
   });
 
+  test("skips a cleanup item for good and still finds it gone after a rescan", async () => {
+    await withApp(
+      "cleanup-skip",
+      {},
+      async (app) => {
+        const green = join(app.home, ".dustless-e2e", "green");
+        const scans = async () => (await app.engineLog()).split("\n").filter((line) => line.startsWith("scan --json")).length;
+        await app.pressMenuItem("Cleanup");
+        await app.find("cleanup.title");
+        await app.click("cleanup.tier.safe");
+        await app.find(`cleanup.toggle.${green}`, 30_000);
+        expect(await app.exists("cleanup.skipped")).toBe(false);
+
+        await app.press(`cleanup.skip.menu.${green}`);
+        await app.pressLabel("Always skip this item");
+        await app.waitGone(`cleanup.toggle.${green}`);
+        await app.find("cleanup.skipped");
+        expect(await exists(green)).toBe(true);
+        await app.screenshot("cleanup-skipped");
+
+        const before = await scans();
+        await app.press("toolbar.scan");
+        for (let tries = 0; tries < 100 && (await scans()) === before; tries += 1) await Bun.sleep(100);
+        await Bun.sleep(800);
+        expect(await app.exists(`cleanup.toggle.${green}`)).toBe(false);
+        await app.find("cleanup.skipped");
+        expect(JSON.parse(await readFile(join(app.home, ".config", "dustless", "ignore.json"), "utf8"))).toEqual([
+          { ruleId: "e2e.green", path: green },
+        ]);
+        expect(await exists(green)).toBe(true);
+      },
+      seedCleanup,
+    );
+  });
+
   test("quits a running app directly from its memory row", async () => {
     const fixture = await startQuitFixture();
     try {

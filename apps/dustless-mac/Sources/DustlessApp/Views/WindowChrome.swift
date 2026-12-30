@@ -403,6 +403,7 @@ private struct OptionalTextSelection: ViewModifier {
 
 struct PathContextMenu: ViewModifier {
     let path: String
+    var onSkip: (() -> Void)?
     @EnvironmentObject private var settings: AppSettings
 
     func body(content: Content) -> some View {
@@ -414,12 +415,16 @@ struct PathContextMenu: ViewModifier {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(path, forType: .string)
             }
+            if let onSkip {
+                Divider()
+                Button(settings.t("skipAlways"), action: onSkip)
+            }
         }
     }
 }
 
 extension View {
-    func pathContextMenu(_ path: String) -> some View {
-        modifier(PathContextMenu(path: path))
+    func pathContextMenu(_ path: String, onSkip: (() -> Void)? = nil) -> some View {
+        modifier(PathContextMenu(path: path, onSkip: onSkip))
     }
 }

@@ -53,6 +53,8 @@ final class ScanStore: ObservableObject {
     @Published var selection: Set<String> = []
     @Published var tierTab: TierTab = .safe
     @Published var findingsQuery = ""
+    @Published private(set) var skipFailures: [String: L10nText] = [:]
+    @Published private(set) var skipping: Set<String> = []
     @Published var sizeFilter: SizeFilter = .any
 
     @Published private(set) var memoryPhase: LoadPhase = .idle
@@ -183,6 +185,7 @@ final class ScanStore: ObservableObject {
         let kept = before.intersection(Set(report.deletable.map(\.id)))
         self.report = report
         self.scannedAt = Date()
+        skipFailures = [:]
         startupVolume = StartupVolume.read()
         selection = kept
         if keepsApply {
@@ -199,6 +202,28 @@ final class ScanStore: ObservableObject {
     }
 
     func dismissEngineError() { engineError = nil }
+
+    func skip(_ finding: Finding, animation: Animation?) async {
+        guard !skipping.contains(finding.id) else { return }
+        skipping.insert(finding.id)
+        defer { skipping.remove(finding.id) }
+        skipFailures[finding.id] = nil
+        do {
+            let cli = try self.cli ?? DustlessCLI.resolve()
+            let change = try await cli.ignoreAdd(ruleId: finding.ruleId, path: finding.path)
+            let entry = IgnoreEntry(ruleId: change.entry.ruleId, path: change.entry.path, desc: finding.desc)
+            IgnoreControl.shared.didAdd(entry)
+            guard let current = report else { return }
+            let updated = current.skipping(entry)
+            let gone = Set(current.findings.map(\.id)).subtracting(updated.findings.map(\.id))
+            withAnimation(animation) {
+                report = updated
+                selection.subtract(gone)
+            }
+        } catch {
+            skipFailures[finding.id] = Self.describe(error)
+        }
+    }
 
     func clean() async {
         guard phase == .ready else { return }

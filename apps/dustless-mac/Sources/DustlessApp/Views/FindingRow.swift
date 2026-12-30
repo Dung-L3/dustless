@@ -7,6 +7,9 @@ struct FindingRow: View {
     let onToggle: () -> Void
     var isCursor = false
     var nested = false
+    var onSkip: (() -> Void)?
+    var skipError: L10nText?
+    var isSkipping = false
 
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,6 +37,7 @@ struct FindingRow: View {
                         .font(Theme.Font.caption)
                         .foregroundStyle(Theme.Palette.textMuted)
                         .frame(width: 56, alignment: .trailing)
+                    skipMenu
                 }
 
                 HStack(spacing: 6) {
@@ -57,6 +61,19 @@ struct FindingRow: View {
                     .font(Theme.Font.caption)
                     .foregroundStyle(finding.effectiveTier == .blocked ? Color(nsColor: .systemRed) : Theme.Palette.textSecondary)
                 }
+
+                if let skipError {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                        Text("\(settings.t("skipFailed")) \(settings.text(skipError))")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(3)
+                    }
+                    .font(Theme.Font.caption)
+                    .foregroundStyle(Theme.Palette.warning)
+                    .accessibilityIdentifier("cleanup.skip.error.\(finding.path)")
+                }
             }
         }
         .padding(.vertical, 9)
@@ -79,8 +96,31 @@ struct FindingRow: View {
         .animation(Motion.gated(reduceMotion, Motion.control), value: isSelected)
         .contentShape(.rect)
         .onHover { hovered = $0 }
-        .pathContextMenu(finding.path)
+        .pathContextMenu(finding.path, onSkip: onSkip)
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var skipMenu: some View {
+        if let onSkip {
+            Menu {
+                Button(settings.t("skipAlways"), systemImage: "eye.slash", action: onSkip)
+                    .help(settings.t("skipAlwaysHelp"))
+                    .accessibilityIdentifier("cleanup.skip.\(finding.path)")
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(Theme.Palette.textMuted)
+                    .frame(width: 22, height: 22)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .disabled(isSkipping)
+            .help(settings.t("skipMore"))
+            .accessibilityLabel(settings.t("skipMore"))
+            .accessibilityIdentifier("cleanup.skip.menu.\(finding.path)")
+        }
     }
 
     @ViewBuilder

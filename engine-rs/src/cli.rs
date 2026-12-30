@@ -1,4 +1,5 @@
 use crate::apply::{Options, apply};
+use crate::cli_ignore::run_ignore;
 use crate::cli_ram::run_ram;
 use crate::cli_simulators::run_simulators;
 use crate::cli_system::{rule_add, run_awdl, run_net, run_power};
@@ -42,6 +43,7 @@ fn help() -> String {
   dustless apply                xóa GREEN, hỏi từng mục YELLOW
   dustless apply --only-file <selection.json>  chỉ xóa đúng các path trong mảng JSON này
   dustless rule list|show|add|validate
+  dustless ignore add|remove <rule-id> <path> | list  luôn bỏ qua một mục khi quét và xóa
   dustless mcp                 chạy MCP server trên stdio (cho AI agent)
   dustless doctor               chẩn đoán môi trường
   dustless net                  flush DNS cache; --reset-dns v.v. là nâng cao, từng lệnh một
@@ -151,6 +153,7 @@ fn dispatch(args: &Args, printer: &Printer) -> Result<i32, String> {
         "apps" => run_storage(&ctx, args, printer, true),
         "largefiles" => run_storage(&ctx, args, printer, false),
         "rule" => run_rule(&ctx, args, printer, positional.get(1).copied().unwrap_or(""), &positional[positional.len().min(2)..]),
+        "ignore" => run_ignore(&ctx, args, printer, positional.get(1).copied().unwrap_or(""), &positional[positional.len().min(2)..]),
         "doctor" => run_doctor(&ctx, args.flag("json"), printer, &version()),
         "net" => run_net(args, printer),
         "awdl" => run_awdl(args, printer),

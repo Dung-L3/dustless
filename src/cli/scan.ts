@@ -16,6 +16,7 @@ async function printScan(report: ScanReport): Promise<void> {
     return;
   }
   say(bold(`\ndustless scan — ${report.platform} — ${report.scannedMs}ms — còn trống ${bytesOf(report.freeBefore)}\n`));
+  if ((report.ignoredCount ?? 0) > 0) say(dim(`${report.ignoredCount} mục bị bỏ qua theo danh sách của bạn (dustless ignore list)`));
   if (!report.findings.length) {
     say(dim("Không có gì để dọn."));
     return;

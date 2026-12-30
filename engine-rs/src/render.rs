@@ -94,6 +94,7 @@ fn template(code: &str) -> Option<&'static str> {
         "revalidate_age" => "bỏ qua: cây cache đã bị chạm sau lúc quét (mới {age} ngày, rule yêu cầu ≥ {min} ngày)",
         "revalidate_verify" => "bỏ qua: {cause}",
         "not_selected" => "không được chọn: ngoài danh sách --only-file",
+        "ignored" => "bỏ qua: nằm trong danh sách bỏ qua của bạn",
         "needs_confirmation" => "cần xác nhận, chạy lại với --yes",
         "declined" => "người dùng từ chối",
         "missing" | "not_found" => "bỏ qua: đường dẫn không còn tồn tại",
@@ -155,6 +156,9 @@ pub fn print_scan(printer: &Printer, report: &ScanReport) {
         report.scanned_ms,
         bytes_of(report.free_before)
     )));
+    if report.ignored_count > 0 {
+        printer.say(&printer.dim(&format!("{} mục bị bỏ qua theo danh sách của bạn (dustless ignore list)", report.ignored_count)));
+    }
     if report.findings.is_empty() {
         printer.say(&printer.dim("Không có gì để dọn."));
         return;

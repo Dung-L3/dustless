@@ -1,4 +1,5 @@
 use crate::busy::{ProcessEntry, process_name, running_commands};
+use crate::ignore::{IgnoreEntry, is_ignored, load_ignores};
 use crate::guard::{RealGuard, Refusal, is_home_or_ancestor, is_red, real_guard, refusal_code};
 use crate::pattern::{patterns_verdict, paths_for_rule};
 use crate::rules::load_rules;
@@ -39,8 +40,9 @@ impl Busy {
 pub fn apply(ctx: &Ctx, report: &ScanReport, opts: &Options) -> Result<ApplyReport, String> {
     let started = now_ms();
     let rules: HashMap<String, Rule> = load_rules(ctx, None)?.into_iter().map(|rule| (rule.id.clone(), rule)).collect();
+    let ignores = load_ignores(ctx)?;
     let mut busy = Busy { listing: None };
-    let outcomes: Vec<ApplyOutcome> = report.findings.iter().map(|finding| run(ctx, finding, opts, &rules, &mut busy)).collect();
+    let outcomes: Vec<ApplyOutcome> = report.findings.iter().map(|finding| run(ctx, finding, opts, &rules, &mut busy, &ignores)).collect();
     let free_after = free_space(&ctx.home);
     let deleted: Vec<MeasuredPath> = outcomes
         .iter()
@@ -58,7 +60,7 @@ pub fn apply(ctx: &Ctx, report: &ScanReport, opts: &Options) -> Result<ApplyRepo
     })
 }
 
-fn run(ctx: &Ctx, finding: &Finding, opts: &Options, rules: &HashMap<String, Rule>, busy: &mut Busy) -> ApplyOutcome {
+fn run(ctx: &Ctx, finding: &Finding, opts: &Options, rules: &HashMap<String, Rule>, busy: &mut Busy, ignores: &[IgnoreEntry]) -> ApplyOutcome {
     let target = resolve(&finding.path);
     let mut outcome = ApplyOutcome {
         rule_id: finding.rule_id.clone(),
@@ -71,6 +73,10 @@ fn run(ctx: &Ctx, finding: &Finding, opts: &Options, rules: &HashMap<String, Rul
     if let Some(guard) = refusal(ctx, &target) {
         outcome.status = ApplyStatus::Failed;
         outcome.detail = Some(guard);
+        return outcome;
+    }
+    if is_ignored(ignores, &finding.rule_id, &target) {
+        outcome.detail = Some(Reason::new("ignored"));
         return outcome;
     }
     if finding.blocked {

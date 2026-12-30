@@ -6,6 +6,7 @@ struct SettingsView: View {
     @ObservedObject var login: LoginItem
     @ObservedObject var awdl: AwdlControl
     @ObservedObject var power: PowerControl
+    @ObservedObject var ignores: IgnoreControl
 
     @State private var engineVersion: String?
     @State private var pendingPrivilege = false
@@ -216,6 +217,8 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            IgnoreSection(control: ignores)
+
             Section {
                 LabeledContent(settings.t("versionLabel")) {
                     Text(appVersion)
@@ -247,6 +250,7 @@ struct SettingsView: View {
         .task {
             await awdl.refresh()
             await power.refresh()
+            await ignores.refresh()
             engineVersion = await EngineVersion.read()
         }
         .awdlPrivilegeConfirm(isPresented: $pendingPrivilege) {

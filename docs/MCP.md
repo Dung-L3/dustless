@@ -164,6 +164,8 @@ Every MCP client wants the same three things: a command, its arguments, and the 
 
 Results come back both as human-readable text and as `structuredContent`, so the agent can reason about the numbers without parsing prose.
 
+Items on the user's skip list (`dustless ignore list`) never appear in `scan`, and `apply` cannot delete them even when their rule id is named: the server uses the same scan and the same delete path as the CLI. The agent cannot edit the skip list; there is no tool for it.
+
 ## A real conversation
 
 **You:** how much space is my npm cache eating?

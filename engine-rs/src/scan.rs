@@ -1,4 +1,5 @@
 use crate::guard::{is_protected_path, is_red_real};
+use crate::ignore::{is_ignored, load_ignores};
 use crate::pattern::{MAX_ENTRIES, matches_basename, patterns_verdict, paths_for_rule, resolve_pattern, Kind};
 use crate::rules::load_rules;
 use crate::space::free_space;
@@ -63,6 +64,8 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
     let started = now_ms();
     let free_before = free_space(opts.roots.as_ref().and_then(|roots| roots.first()).map(String::as_str).unwrap_or(&ctx.home));
     let rules = load_rules(ctx, None)?;
+    let ignores = load_ignores(ctx)?;
+    let ignored = AtomicUsize::new(0);
     let mut unscannable_map: BTreeMap<String, Unscannable> = BTreeMap::new();
     let candidates = candidates(ctx, &rules, opts.roots.as_deref(), &mut unscannable_map);
     let results: Mutex<Vec<(usize, Finding)>> = Mutex::new(Vec::new());
@@ -75,6 +78,10 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
                     let Some(candidate) = candidates.get(index) else { break };
                     if let Some(finding) = inspect(ctx, &candidate.rule, &candidate.path) {
                         if finding.bytes >= opts.min_bytes {
+                            if is_ignored(&ignores, &finding.rule_id, &finding.path) {
+                                ignored.fetch_add(1, Ordering::SeqCst);
+                                continue;
+                            }
                             results.lock().unwrap_or_else(|p| p.into_inner()).push((index, finding));
                         }
                     }
@@ -126,6 +133,7 @@ pub fn scan(ctx: &Ctx, opts: &ScanOptions) -> Result<ScanReport, String> {
         scanned_ms: (now_ms() - started).max(0.0) as u64,
         unscannable,
         unscannable_summary: summary,
+        ignored_count: ignored.load(Ordering::SeqCst) as u64,
     })
 }
 

@@ -40,7 +40,7 @@ enum Screens {
             cleanupResult(),
             tierBadges(),
             controls()
-        ] + cleanupFilterScreens() + undoScreens() + simulatorScreens() + storageBarScreens() + onboardingScreens()
+        ] + cleanupFilterScreens() + undoScreens() + simulatorScreens() + ignoreScreens() + storageBarScreens() + onboardingScreens()
     }
 
     static func stable() throws -> [Screen] {

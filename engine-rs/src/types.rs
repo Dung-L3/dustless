@@ -157,6 +157,7 @@ pub struct ScanReport {
     pub scanned_ms: u64,
     pub unscannable: Vec<UnscannableRule>,
     pub unscannable_summary: UnscannableSummary,
+    pub ignored_count: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

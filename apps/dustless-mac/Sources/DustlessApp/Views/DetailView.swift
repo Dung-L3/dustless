@@ -105,6 +105,12 @@ struct DetailView: View {
             .padding(.horizontal, Theme.Space.page)
             .padding(.top, Theme.Space.s)
 
+            if let skipped = report.ignoredCount, skipped > 0 {
+                SkippedCaption(count: skipped)
+                    .padding(.horizontal, Theme.Space.page)
+                    .padding(.top, Theme.Space.s)
+            }
+
             if let apply = store.lastApply, store.showingCleanupResult {
                 CleanupResultCard(report: apply) { store.showingCleanupResult = false }
                     .padding(.horizontal, Theme.Space.page)
@@ -225,10 +231,18 @@ struct DetailView: View {
                 isSelected: store.selection.contains(finding.id),
                 onToggle: { store.toggle(finding) },
                 isCursor: listFocused && cursor == item.id,
-                nested: nested
+                nested: nested,
+                onSkip: { skip(finding) },
+                skipError: store.skipFailures[finding.id],
+                isSkipping: store.skipping.contains(finding.id)
             )
             .transition(.disclosure(reduceMotion))
         }
+    }
+
+    private func skip(_ finding: Finding) {
+        let animation = Motion.gated(reduceMotion, Motion.section)
+        Task { await store.skip(finding, animation: animation) }
     }
 
     private func toggleGroup(_ group: RuleGroup) {
