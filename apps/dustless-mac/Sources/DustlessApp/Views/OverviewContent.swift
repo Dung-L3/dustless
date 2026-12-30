@@ -133,22 +133,10 @@ struct OverviewContent: View {
 
     private var moduleShortcuts: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(settings.t("modules"))
+            Text(settings.t("systemGroup"))
                 .font(Theme.Font.section)
                 .foregroundStyle(Theme.Palette.textPrimary)
             HStack(spacing: Theme.Space.s) {
-                ModuleShortcut(
-                    title: settings.t("cleanupModule"),
-                    detail: cleanupDetail,
-                    symbol: "sparkles",
-                    action: { router.select(.cleanup) }
-                )
-                ModuleShortcut(
-                    title: settings.t("storage"),
-                    detail: storageDetail,
-                    symbol: "internaldrive",
-                    action: { router.select(.storage) }
-                )
                 ModuleShortcut(
                     title: settings.t("appsTitle"),
                     detail: appsDetail,
@@ -164,16 +152,6 @@ struct OverviewContent: View {
             }
         }
         .accessibilityIdentifier("overview.modules")
-    }
-
-    private var cleanupDetail: String {
-        guard let report = store.report else { return "—" }
-        return "\(settings.itemCount(report.deletable.count)) · \(ByteFormat.string(report.reclaimable))"
-    }
-
-    private var storageDetail: String {
-        guard let free = store.diskSpace?.available else { return "—" }
-        return "\(settings.t("freeNow")) \(ByteFormat.string(free))"
     }
 
     private var appsDetail: String {

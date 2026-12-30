@@ -46,20 +46,20 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var group: ModuleGroup {
         switch self {
-        case .overview, .cleanup, .storage, .applications: .workspace
-        case .memory, .network: .system
+        case .overview, .cleanup, .storage: .workspace
+        case .applications, .memory, .network: .tools
         }
     }
 }
 
 enum ModuleGroup: CaseIterable {
     case workspace
-    case system
+    case tools
 
     var titleKey: String {
         switch self {
         case .workspace: "workspace"
-        case .system: "systemGroup"
+        case .tools: "systemGroup"
         }
     }
 }
