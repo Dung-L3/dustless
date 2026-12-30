@@ -50,7 +50,7 @@ final class ApplicationsControl: ObservableObject {
     }
 
     func isRunning(_ app: InstalledApp) -> Bool {
-        !RunningAppIdentity.running(bundleId: app.bundleId, appPath: app.path).isEmpty
+        RunningAppIdentity.isRunning(bundleId: app.bundleId, appPath: app.path)
     }
 
     func isSelf(_ app: InstalledApp) -> Bool {
@@ -88,7 +88,7 @@ final class ApplicationsControl: ObservableObject {
             await fail(message: error)
             return
         }
-        guard RunningAppIdentity.running(bundleId: app.bundleId, appPath: app.path).isEmpty else {
+        guard !RunningAppIdentity.isRunning(bundleId: app.bundleId, appPath: app.path) else {
             await fail(message: L10nText("appsQuitFailed", ["name": app.name]))
             return
         }
@@ -228,14 +228,14 @@ final class ApplicationsControl: ObservableObject {
     }
 
     private func quitIfNeeded(_ app: InstalledApp) async -> Bool {
-        let running = RunningAppIdentity.running(bundleId: app.bundleId, appPath: app.path)
-        guard !running.isEmpty else { return true }
+        guard RunningAppIdentity.isRunning(bundleId: app.bundleId, appPath: app.path) else { return true }
+        let running = RunningAppIdentity.runningInstances(bundleId: app.bundleId, appPath: app.path)
 
         isQuitting = true
         running.forEach { $0.terminate() }
         let deadline = Date().addingTimeInterval(8)
         while Date() < deadline {
-            if RunningAppIdentity.running(bundleId: app.bundleId, appPath: app.path).isEmpty {
+            if !RunningAppIdentity.isRunning(bundleId: app.bundleId, appPath: app.path) {
                 isQuitting = false
                 return true
             }
