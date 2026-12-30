@@ -28,6 +28,8 @@ enum Screens {
             memory(),
             network(),
             menuBar(),
+            menuBarLowDisk(),
+            menuBarIcons(),
             settings(),
             unscannable(),
             engineError(),
@@ -38,7 +40,7 @@ enum Screens {
             cleanupResult(),
             tierBadges(),
             controls()
-        ] + cleanupFilterScreens() + undoScreens()
+        ] + cleanupFilterScreens() + undoScreens() + storageBarScreens() + onboardingScreens()
     }
 
     static func stable() throws -> [Screen] {
@@ -267,6 +269,7 @@ enum Screens {
                         net: NetControl(),
                         awdl: AwdlControl(),
                         power: PowerControl.shared,
+                        lowDisk: lowDiskMonitor(free: 482_556_084_224),
                         onOpenWindow: {}
                     )
                     .environmentObject(settings)
@@ -292,6 +295,7 @@ enum Screens {
                         settingRow(settings.t("language"), settings.t("language"))
                         settingRow(settings.t("theme"), settings.t("system"))
                         settingRow(settings.t("showInDock"), settings.t("showInDockNote"))
+                        settingRow(settings.t("settings.lowDisk.title"), settings.t("settings.lowDisk.footer"))
                         Divider()
                         Text(settings.t("startup"))
                             .font(PanelFont.emphasis(.semibold))

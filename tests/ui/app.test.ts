@@ -329,6 +329,32 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
     });
   });
 
+  test("completes the first-run introduction and does not show it again", async () => {
+    await withApp("onboarding", { onboarding: true }, async (app) => {
+      await app.find("onboarding.page.1");
+      await app.find("onboarding.dots");
+      await app.press("onboarding.next");
+      await app.find("onboarding.page.2");
+      expect(await app.exists("onboarding.tier.green")).toBe(true);
+      expect(await app.exists("onboarding.tier.red")).toBe(true);
+      await app.press("onboarding.back");
+      await app.find("onboarding.page.1");
+      await app.press("onboarding.next");
+      await app.press("onboarding.next");
+      await app.find("onboarding.page.3");
+      expect(await app.exists("onboarding.fda.status")).toBe(true);
+      expect(await app.exists("onboarding.fda.open")).toBe(true);
+      await app.press("onboarding.start");
+      await app.waitGone("onboarding.sheet");
+      expect(["true", "1"]).toContain(plistValue(app.prefs, "dustless.onboardingDone"));
+      await app.find("overview.header");
+      await app.pressMenuItem("Show introduction");
+      await app.find("onboarding.sheet");
+      await app.pressKey("escape");
+      await app.waitGone("onboarding.sheet");
+    });
+  });
+
   test("navigates modules through the sidebar and Go menu", async () => {
     await withApp("navigation", {}, async (app) => {
       await app.pressMenuItem("Storage");
@@ -1256,19 +1282,9 @@ describe.skipIf(!testApp)("Dustless macOS UI", () => {
         await app.find(`memory.group.${fixture.bundlePath}`, 20_000);
         await app.find(`memory.quit.${fixture.bundlePath}`, 10_000);
         await app.press(`memory.quit.${fixture.bundlePath}`);
-        const statusId = `memory.quit.status.${fixture.bundlePath}`;
-        const statusText = async () => {
-          const status = await app.find(statusId, 20_000);
-          return String(status.help ?? status.description ?? "").toLowerCase();
-        };
-        let text = await statusText();
-        const deadline = Date.now() + 20_000;
-        while (!text.includes("still open") && Date.now() < deadline) {
-          await Bun.sleep(250);
-          text = await statusText();
-        }
+        const status = await app.find(`memory.quit.status.${fixture.bundlePath}`, 20_000);
         expect(processAlive(fixture.pid)).toBe(true);
-        expect(text).toContain("still open");
+        expect(String(status.help ?? status.description ?? "").toLowerCase()).toContain("still open");
         await app.screenshot("memory-refuse-quit");
       });
     } finally {
