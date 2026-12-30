@@ -268,7 +268,6 @@ public enum L10n {
         "httpError": "Lỗi HTTP {status}",
         "decisionA11y": "Áp dụng cho toàn bộ nhóm: {path}",
 
-        "modules": "Mô-đun",
         "cleanupModule": "Dọn dẹp",
         "cleanupSubtitle": "Dữ liệu có thể dọn, theo mức độ an toàn",
         "overviewTitle": "Tổng quan",
@@ -287,7 +286,7 @@ public enum L10n {
 
         "storage": "Lưu trữ",
         "workspace": "Không gian làm việc",
-        "systemGroup": "Hệ thống",
+        "systemGroup": "Công cụ",
         "actions": "Hành động",
         "reclaimableMetric": "Thu hồi được",
         "reclaimableHelp": "Mục xanh cộng mục vàng — tổng engine có thể thu hồi.",
@@ -893,7 +892,6 @@ public enum L10n {
         "httpError": "HTTP {status}",
         "decisionA11y": "Apply to whole group: {path}",
 
-        "modules": "Modules",
         "cleanupModule": "Cleanup",
         "cleanupSubtitle": "What can be cleaned, ordered by safety",
         "overviewTitle": "Overview",
@@ -912,7 +910,7 @@ public enum L10n {
 
         "storage": "Storage",
         "workspace": "Workspace",
-        "systemGroup": "System",
+        "systemGroup": "Tools",
         "actions": "Actions",
         "reclaimableMetric": "Reclaimable",
         "reclaimableHelp": "Green plus yellow findings — the total the engine may reclaim.",
@@ -1518,7 +1516,6 @@ public enum L10n {
         "httpError": "HTTP 错误 {status}",
         "decisionA11y": "适用于整个分组：{path}",
 
-        "modules": "模块",
         "cleanupModule": "清理",
         "cleanupSubtitle": "可清理的内容，按安全等级排序",
         "overviewTitle": "概览",
@@ -1537,7 +1534,7 @@ public enum L10n {
 
         "storage": "存储",
         "workspace": "工作区",
-        "systemGroup": "系统",
+        "systemGroup": "工具",
         "actions": "操作",
         "reclaimableMetric": "可回收",
         "reclaimableHelp": "绿色加黄色项 — 引擎可回收的总量。",

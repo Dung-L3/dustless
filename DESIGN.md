@@ -93,8 +93,8 @@ Native SwiftUI first, plus the Pow library for a few one-shot effects (issue #15
 
 ## Screen rules
 
-- **Sidebar:** grouped by job, not by data type. Workspace: Overview, Cleanup, Storage, Applications. System: Memory, Network. Settings is a footer utility. Active state is a soft accent pill behind the row.
-- **Overview:** one hero number, three supporting measurements, one attention card, three largest findings, and four module shortcuts. No duplicate tier cards.
+- **Sidebar:** grouped by job, not by data type. Workspace: Overview, Cleanup, Storage (the cleanup core). Tools: Applications, Memory, Network. Settings is a footer utility. Active state is a soft accent pill behind the row.
+- **Overview:** one hero number, three supporting measurements, one attention card, three largest findings, and two tool shortcuts (Applications, Memory) below them. No duplicate tier cards.
 - **Cleanup:** tier pills live here, not in the sidebar. Search and select controls are secondary. The review action is pinned in the footer.
 - **Storage:** volume cards first, then large files with search, sort and direct Trash action. Applications lives in its own module.
 - **Applications:** one row per app, direct Uninstall, search/filter/sort, related-data summary. One confirmation sheet. Default is Trash.
