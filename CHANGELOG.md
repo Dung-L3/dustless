@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Dustless now checks Full Disk Access directly.** The app tries to open one file that macOS protects behind Full Disk Access, without reading it, and shows "Full Disk Access is on", "off" or "cannot tell" on the first-run access page and in the notice about folders that could not be read; "cannot tell" is never shown as on. The check repeats when Dustless starts, when you come back to it from System Settings, and after each scan, and the notice opens the Full Disk Access pane when it is off. No new permission is requested.
+
 **Cleanup now reads as the core of the app.** The sidebar groups Overview, Cleanup and Storage together and puts Applications, Memory and Network under a separate Tools heading. Overview no longer repeats Cleanup and Storage as shortcut tiles; its one main button still leads to cleanup. Every menu item and keyboard shortcut is unchanged.
 
 **Shorter on-screen explanations.** Onboarding, the Cleanup confirm and result sheets, permission notices, the menu bar low-disk strip, Settings, Network and the simulator sheet now say each thing in one short sentence instead of a paragraph, in Vietnamese, English and Chinese. Nothing the app promises was dropped: red items are still never deleted, the Trash line still says the file stays until you empty it, permanent deletion still says it cannot be undone, and Full Disk Access is still described as optional with unreadable folders listed rather than guessed.

@@ -115,21 +115,29 @@ struct OnboardingSheet: View {
     }
 
     private var access: some View {
-        pageFrame(symbol: "lock.open.display", title: settings.t("onboardingFdaTitle"), number: 3) {
+        let probe = store.fullDiskAccess
+        return pageFrame(symbol: "lock.open.display", title: settings.t("onboardingFdaTitle"), number: 3) {
             paragraph("onboardingFdaBody")
             HStack(alignment: .top, spacing: Theme.Space.m) {
-                Image(systemName: status.symbol)
+                Image(systemName: probe.symbol)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(status == .clear ? Theme.Palette.accent : Theme.Palette.warning)
+                    .foregroundStyle(probe == .granted ? Theme.Palette.accent : Theme.Palette.warning)
                     .frame(width: 18)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(settings.t(status.titleKey))
+                    Text(settings.t(probe.titleKey))
                         .font(Theme.Font.label)
                         .foregroundStyle(Theme.Palette.textPrimary)
-                    Text(statusBody)
+                    Text(settings.t(probe.bodyKey))
                         .font(Theme.Font.caption)
                         .foregroundStyle(Theme.Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if case .unreadable(let count) = status {
+                        Text(settings.t("fdaUnreadable", ["count": settings.ruleCount(count)]))
+                            .font(Theme.Font.caption)
+                            .foregroundStyle(Theme.Palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("onboarding.fda.unreadable")
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -140,13 +148,6 @@ struct OnboardingSheet: View {
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("onboarding.fda.open")
         }
-    }
-
-    private var statusBody: String {
-        if case .unreadable(let count) = status {
-            return settings.t(status.bodyKey, ["count": settings.ruleCount(count)])
-        }
-        return settings.t(status.bodyKey)
     }
 
     private var footer: some View {
@@ -205,7 +206,7 @@ struct OnboardingSheet: View {
     }
 
     private func openFullDiskAccess() {
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
+        let url = URL(string: FullDiskAccess.settingsURL)
             ?? URL(string: "x-apple.systempreferences:com.apple.preference.security")!
         NSWorkspace.shared.open(url)
     }
