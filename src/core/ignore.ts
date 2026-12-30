@@ -19,7 +19,7 @@ function within(path: string, root: string): boolean {
 
 export function isIgnored(entries: readonly IgnoreEntry[], ruleId: string, path: string): boolean {
   const full = resolve(path);
-  return entries.some((entry) => entry.ruleId === ruleId && within(full, entry.path));
+  return entries.some((entry) => entry.ruleId === ruleId && within(full, resolve(entry.path)));
 }
 
 function malformed(file: string): Error {
