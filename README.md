@@ -4,7 +4,7 @@
 
 **Disk cleanup for developer machines.** It measures every toolchain cache in its rule database, proves each one is unused by reading your real projects, and deletes only what passed.
 
-Dustless is a single compiled binary for macOS, Windows and Linux. No runtime, no daemon, no admin rights. The version, 0.8.0, is read from `package.json` at build time (`src/cli/context.ts`) — one number, one source.
+Dustless is a single compiled binary for macOS, Windows and Linux. No runtime, no daemon, no admin rights. The version, 0.8.1, is read from `package.json` at build time (`src/cli/context.ts`) — one number, one source.
 
 ---
 
@@ -216,7 +216,7 @@ Every command below is implemented in `src/cli.ts`.
 | `dustless simulators` | List the iOS, watchOS, tvOS and visionOS simulator devices whose runtime is no longer installed (`isAvailable` false in `xcrun simctl list devices -j`), with the size of each device folder under `~/Library/Developer/CoreSimulator/Devices`. Read-only; macOS only. `--json` prints name, UDID, runtime, state, path and bytes. Exit code `1` when `xcrun` is missing or fails. |
 | `dustless simulators --delete-unavailable --confirm` | Run `xcrun simctl delete unavailable`, then check each listed device folder and report it as `deleted`, `still-present` or `failed`; freed bytes count only devices that are gone. Refuses without `--confirm`, and while Simulator.app is running or cannot be checked. Exit code `1` unless every device is gone. |
 | `dustless mcp` | Serve MCP over stdio for an AI agent. See [docs/MCP.md](docs/MCP.md). |
-| `dustless version` | Print `0.8.0`. `dustless help`, and a bare `dustless`, print usage. |
+| `dustless version` | Print `0.8.1`. `dustless help`, and a bare `dustless`, print usage. |
 
 ### Flags
 
