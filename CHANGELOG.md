@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.8.1
+
 **Closing the window now leaves only the menu bar icon.** The red close button hides Dustless from the Dock while the menu bar icon keeps running; opening the window again brings the Dock icon back. Reopening no longer opens two windows.
 
 ## 0.8.0

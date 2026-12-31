@@ -4,7 +4,7 @@
 
 **Dọn dung lượng ổ đĩa cho máy lập trình viên.** Nó đo mọi cache toolchain trong rule database, chứng minh mỗi mục đã không còn ai dùng bằng cách đọc project thật của bạn, rồi chỉ xóa những gì đã qua kiểm chứng.
 
-Dustless là một binary đã compile, chạy trên macOS, Windows và Linux. Không cần runtime, không daemon, không quyền admin. Phiên bản, 0.8.0, được đọc từ `package.json` lúc build (`src/cli/context.ts`) — một con số, một nguồn.
+Dustless là một binary đã compile, chạy trên macOS, Windows và Linux. Không cần runtime, không daemon, không quyền admin. Phiên bản, 0.8.1, được đọc từ `package.json` lúc build (`src/cli/context.ts`) — một con số, một nguồn.
 
 ---
 
@@ -200,7 +200,7 @@ Mọi lệnh dưới đây đều được implement trong `src/cli.ts`.
 | `dustless simulators` | Liệt kê các thiết bị simulator iOS, watchOS, tvOS và visionOS mà runtime không còn được cài (`isAvailable` là false trong `xcrun simctl list devices -j`), kèm kích thước thư mục của từng thiết bị dưới `~/Library/Developer/CoreSimulator/Devices`. Chỉ đọc; chỉ chạy trên macOS. `--json` in tên, UDID, runtime, trạng thái, đường dẫn và số byte. Thoát `1` khi thiếu `xcrun` hoặc nó lỗi. |
 | `dustless simulators --delete-unavailable --confirm` | Chạy `xcrun simctl delete unavailable`, rồi kiểm tra thư mục của từng thiết bị đã liệt kê và báo `deleted`, `still-present` hoặc `failed`; số byte giải phóng chỉ tính các thiết bị đã mất. Từ chối khi thiếu `--confirm`, và khi Simulator.app đang chạy hoặc không kiểm tra được. Thoát `1` trừ khi mọi thiết bị đều đã mất. |
 | `dustless mcp` | Phục vụ MCP qua stdio cho AI agent. Xem [docs/MCP.md](docs/MCP.md). |
-| `dustless version` | In `0.8.0`. `dustless help`, và gõ `dustless` trần, in hướng dẫn dùng. |
+| `dustless version` | In `0.8.1`. `dustless help`, và gõ `dustless` trần, in hướng dẫn dùng. |
 
 ### Cờ
 
