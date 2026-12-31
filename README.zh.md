@@ -4,7 +4,7 @@
 
 **开发者机器的磁盘清理工具。** 它测量规则数据库里的每一个工具链缓存，通过读取你真实项目来证明每个缓存已无人使用，然后只删除通过验证的部分。
 
-Dustless 是单个已编译的二进制文件，支持 macOS、Windows 和 Linux。不需要运行时，不驻留后台，不需要管理员权限。版本号 0.7.0 在构建时从 `package.json` 读取（`src/cli/context.ts`）—— 一个数字，一个来源。
+Dustless 是单个已编译的二进制文件，支持 macOS、Windows 和 Linux。不需要运行时，不驻留后台，不需要管理员权限。版本号 0.8.0 在构建时从 `package.json` 读取（`src/cli/context.ts`）—— 一个数字，一个来源。
 
 ---
 
@@ -198,7 +198,7 @@ macOS 的 TCC 会对所有没有完全磁盘访问权限的进程隐藏某些目
 | `dustless simulators` | 列出运行时已不再安装的 iOS、watchOS、tvOS 和 visionOS 模拟器设备（`xcrun simctl list devices -j` 中 `isAvailable` 为 false），并给出每个设备在 `~/Library/Developer/CoreSimulator/Devices` 下文件夹的大小。只读；仅支持 macOS。`--json` 输出名称、UDID、运行时、状态、路径和字节数。`xcrun` 缺失或失败时退出 `1`。 |
 | `dustless simulators --delete-unavailable --confirm` | 运行 `xcrun simctl delete unavailable`，然后检查每个已列出设备的文件夹，并报告为 `deleted`、`still-present` 或 `failed`；释放的字节只统计已消失的设备。缺少 `--confirm`、Simulator.app 正在运行或无法确认时拒绝执行。除非所有设备都已消失，否则退出 `1`。 |
 | `dustless mcp` | 通过 stdio 提供 MCP 服务供 AI agent 使用。见 [docs/MCP.md](docs/MCP.md)。 |
-| `dustless version` | 打印 `0.7.0`。`dustless help` 以及直接运行 `dustless` 都会打印用法。 |
+| `dustless version` | 打印 `0.8.0`。`dustless help` 以及直接运行 `dustless` 都会打印用法。 |
 
 ### 标志
 
