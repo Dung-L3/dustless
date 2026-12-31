@@ -77,14 +77,51 @@ final class AppSettings: ObservableObject {
             ?? LowDiskThreshold.standard
         applyAppearance()
         applyActivationPolicy()
+        trackMainWindow()
     }
 
     func applyAppearance() {
         NSApplication.shared.appearance = appearance.nsAppearance
     }
 
+    private var mainWindowOpen = true
+    private var windowObservers: [NSObjectProtocol] = []
+
+    nonisolated static func activationPolicy(showInDock: Bool, mainWindowOpen: Bool) -> NSApplication.ActivationPolicy {
+        showInDock && mainWindowOpen ? .regular : .accessory
+    }
+
     func applyActivationPolicy() {
-        NSApplication.shared.setActivationPolicy(showInDock ? .regular : .accessory)
+        NSApplication.shared.setActivationPolicy(Self.activationPolicy(showInDock: showInDock, mainWindowOpen: mainWindowOpen))
+    }
+
+    func mainWindowChanged(open: Bool) {
+        guard open != mainWindowOpen else { return }
+        mainWindowOpen = open
+        applyActivationPolicy()
+        if open { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    private static func isMainWindow(_ window: NSWindow) -> Bool {
+        !(window is NSPanel) && window.title == "Dustless"
+    }
+
+    private func trackMainWindow() {
+        let center = NotificationCenter.default
+        let watch: (Notification.Name, Bool) -> NSObjectProtocol = { name, open in
+            center.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
+                let window = note.object as? NSWindow
+                MainActor.assumeIsolated {
+                    guard let window, Self.isMainWindow(window) else { return }
+                    let others = NSApp.windows.contains { $0 !== window && $0.isVisible && Self.isMainWindow($0) }
+                    self?.mainWindowChanged(open: open || others)
+                }
+            }
+        }
+        windowObservers = [
+            watch(NSWindow.willCloseNotification, false),
+            watch(NSWindow.didBecomeKeyNotification, true),
+        ]
     }
 
     func t(_ key: String, _ vars: [String: String] = [:]) -> String {
