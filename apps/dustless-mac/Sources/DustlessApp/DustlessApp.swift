@@ -216,8 +216,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { openMainWindow() }
-        return true
+        guard !flag else { return true }
+        openMainWindow()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
